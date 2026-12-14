@@ -57,7 +57,7 @@ public final class Mapper {
                 r.getEcheance(), r.estEnRetard(), r.getDateCreation(), r.getDateLevee(), r.getDateValidation(),
                 Workflow.actionsPossibles(r.getStatut()),
                 r.getPlan() == null ? null : r.getPlan().getId(), r.getPlanX(), r.getPlanY(),
-                r.getUuid(), r.getVersion(), r.getDateModification());
+                r.getUuid(), r.getVersion(), r.getDateModification(), r.getDatePv());
     }
 
     public static PhotoDto photo(Photo p) {

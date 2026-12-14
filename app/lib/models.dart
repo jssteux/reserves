@@ -144,6 +144,9 @@ class Reserve {
   final String? uuid;
   final int? version;
 
+  /// Date du premier PV de réception qui cite la réserve : elle ne peut alors plus être supprimée.
+  final DateTime? datePv;
+
   /// Modifications faites sur l'appareil et pas encore envoyées au serveur.
   final bool enAttente;
 
@@ -174,6 +177,7 @@ class Reserve {
       planY = (j['planY'] as num?)?.toDouble(),
       uuid = j['uuid'],
       version = j['version'],
+      datePv = j['datePv'] == null ? null : DateTime.parse(j['datePv']),
       enAttente = j['_enAttente'] ?? false;
 }
 

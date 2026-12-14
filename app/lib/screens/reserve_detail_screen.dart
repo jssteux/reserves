@@ -47,7 +47,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
           actions: [
             IconButton(icon: const Icon(Icons.edit), tooltip: 'Modifier', onPressed: () => _modifier(r)),
             PopupMenuButton<String>(
-              onSelected: (_) => _supprimer(),
+              onSelected: (_) => _supprimer(r),
               itemBuilder: (_) => [const PopupMenuItem(value: 'suppr', child: Text('Supprimer'))],
             ),
           ],
@@ -302,7 +302,21 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     if (ok == true) _charger();
   }
 
-  Future<void> _supprimer() async {
+  Future<void> _supprimer(Reserve r) async {
+    if (r.datePv != null) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Suppression impossible'),
+          content: Text(
+            'Cette réserve figure dans le PV de réception du ${formatJour(r.datePv)} : '
+            'elle ne peut pas être supprimée. Pour la solder, levez-la puis validez-la.',
+          ),
+          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+        ),
+      );
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

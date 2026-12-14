@@ -150,6 +150,11 @@ public class ReserveService {
 
     /** Supprime la réserve et garde une trace pour les clients hors ligne. */
     public void supprimer(Reserve r) {
+        if (r.getDatePv() != null) {
+            throw new IllegalStateException("La réserve n°" + r.getNumero() + " figure dans le PV de réception du "
+                    + r.getDatePv().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + " : elle ne peut pas être supprimée. Pour la solder, levez-la puis validez-la.");
+        }
         Suppression s = new Suppression();
         s.setOperationId(r.getOperation().getId());
         s.setReserveUuid(r.getUuid());

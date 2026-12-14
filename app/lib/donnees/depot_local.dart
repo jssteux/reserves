@@ -448,6 +448,9 @@ class DepotLocal implements Depot {
     final ligne = await _ligneParId(id);
     final r = dec(ligne['json'])['reserve'] as Map<String, dynamic>;
     final uuid = r['uuid'] as String;
+    if (r['datePv'] != null) {
+      throw StateError('La réserve n°${r['numero']} figure dans un PV de réception : elle ne peut pas être supprimée.');
+    }
     final photos = await db.query('photos_locales', where: 'reserveUuid = ?', whereArgs: [uuid]);
     await db.transaction((txn) async {
       final jamaisEnvoyee = ligne['id'] == null;

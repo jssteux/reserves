@@ -45,7 +45,8 @@ public final class Dtos {
                              Instant dateLevee, Instant dateValidation,
                              List<ActionReserve> actionsPossibles,
                              Long planId, Double planX, Double planY,
-                             String uuid, Long version, Instant dateModification) {
+                             String uuid, Long version, Instant dateModification,
+                             LocalDate datePv) {
     }
 
     public record PhotoDto(Long id, String nomFichier, String contentType, Instant dateAjout,

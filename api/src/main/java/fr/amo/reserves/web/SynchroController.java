@@ -45,6 +45,12 @@ public class SynchroController {
         this.suppressions = suppressions;
     }
 
+    /** Réserve modifiée, ou citée par un PV enregistré depuis le seuil (elle n'est alors plus supprimable). */
+    private static boolean modifieeDepuis(Reserve r, Instant seuil) {
+        return (r.getDateModification() != null && r.getDateModification().isAfter(seuil))
+                || r.getPvs().stream().anyMatch(pv -> pv.getDateCreation() != null && pv.getDateCreation().isAfter(seuil));
+    }
+
     /** Envoi par lot des opérations faites hors ligne, traitées dans l'ordre. */
     @PostMapping("/synchro")
     public SynchroResultat synchroniser(@Valid @RequestBody SynchroInput in) {
@@ -66,7 +72,7 @@ public class SynchroController {
         List<Reserve> toutes = reserves.findByOperationIdOrderByNumeroAsc(id);
         Instant seuil = depuis == null ? null : depuis.minusSeconds(RECOUVREMENT_SECONDES);
         List<Reserve> modifiees = seuil == null ? toutes
-                : toutes.stream().filter(r -> r.getDateModification() != null && r.getDateModification().isAfter(seuil)).toList();
+                : toutes.stream().filter(r -> modifieeDepuis(r, seuil)).toList();
         Map<Long, List<Reserve>> parPlan = toutes.stream().filter(r -> r.getPlan() != null)
                 .collect(Collectors.groupingBy(r -> r.getPlan().getId()));
         return new DonneesOperation(

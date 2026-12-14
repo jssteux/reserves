@@ -141,4 +141,30 @@ class SynchroTest {
         byte[] moyen = mvc.perform(get(p1.get("moyenUrl").asText())).andReturn().getResponse().getContentAsByteArray();
         assertThat(ImageIO.read(new ByteArrayInputStream(moyen)).getWidth()).isEqualTo(1024);
     }
+
+    @Test
+    void uneReserveCiteeDansUnPvNePeutPasEtreSupprimee() throws Exception {
+        String t0 = donnees(1, null).get("dateServeur").asText();
+        JsonNode pv = body(mvc.perform(post("/api/operations/{id}/pv", 1).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"dateReception\":\"2026-12-14\"}")).andExpect(status().isCreated()));
+        assertThat(pv.get("nbReserves").asInt()).isGreaterThan(0);
+
+        // Le mobile apprend que les réserves du PV ne sont plus supprimables
+        JsonNode citee = null;
+        for (JsonNode d : donnees(1, t0).get("reserves")) {
+            if (!d.get("reserve").get("datePv").isNull()) {
+                citee = d.get("reserve");
+            }
+        }
+        assertThat(citee).isNotNull();
+
+        mvc.perform(delete("/api/reserves/{id}", citee.get("id").asLong()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("figure dans le PV de réception du")));
+        JsonNode r = synchro(Map.of("id", UUID.randomUUID().toString(), "type", "SUPPRIMER",
+                "reserveUuid", citee.get("uuid").asText(), "forcer", true)).get(0);
+        assertThat(r.get("statut").asText()).isEqualTo("ERREUR");
+        assertThat(r.get("message").asText()).contains("ne peut pas être supprimée").doesNotContain("SQL");
+        assertThat(r.get("reserve").get("reserve").get("uuid").asText()).isEqualTo(citee.get("uuid").asText());
+    }
 }

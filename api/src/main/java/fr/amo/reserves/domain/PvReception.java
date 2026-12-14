@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +24,9 @@ public class PvReception {
     private Operation operation;
 
     private LocalDate dateReception;
+
+    /** Date d'enregistrement du PV, pour signaler au mobile les réserves qu'il fige. */
+    private Instant dateCreation = Instant.now();
 
     /** Lot concerné, ou null pour une réception tous lots. */
     @ManyToOne(fetch = FetchType.LAZY)

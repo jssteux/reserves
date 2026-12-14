@@ -76,6 +76,16 @@ public class Reserve {
     private Instant dateLevee;
     private Instant dateValidation;
 
+    /** PV de réception qui citent la réserve : elle ne peut plus être supprimée. */
+    @ManyToMany(mappedBy = "reserves")
+    @OrderBy("dateReception ASC")
+    private List<PvReception> pvs = new ArrayList<>();
+
+    /** Date du premier PV qui cite la réserve, ou null. */
+    public LocalDate getDatePv() {
+        return pvs.isEmpty() ? null : pvs.get(0).getDateReception();
+    }
+
     @OneToMany(mappedBy = "reserve", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("date ASC")
     private List<HistoriqueReserve> historique = new ArrayList<>();
