@@ -15,9 +15,11 @@ public class ReserveService {
     private final LotRepository lots;
     private final EntrepriseRepository entreprises;
     private final ReserveRepository reserves;
+    private final PlanRepository plans;
 
     public ReserveService(OperationRepository operations, LotRepository lots,
-                          EntrepriseRepository entreprises, ReserveRepository reserves) {
+                          EntrepriseRepository entreprises, ReserveRepository reserves, PlanRepository plans) {
+        this.plans = plans;
         this.operations = operations;
         this.lots = lots;
         this.entreprises = entreprises;
@@ -29,13 +31,14 @@ public class ReserveService {
     }
 
     public Reserve creer(Long operationId, String description, Long lotId, Long entrepriseId,
-                         Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance, String auteur) {
+                         Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance,
+                         Emplacement emplacement, String auteur) {
         Operation operation = operations.findById(operationId)
                 .orElseThrow(() -> new NotFoundException("Opération", operationId));
         Reserve r = new Reserve();
         r.setOperation(operation);
         r.setNumero(reserves.maxNumero(operationId) + 1);
-        appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance);
+        appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance, emplacement);
         HistoriqueReserve h = new HistoriqueReserve();
         h.setReserve(r);
         h.setStatutApres(StatutReserve.OUVERTE);
@@ -46,14 +49,16 @@ public class ReserveService {
     }
 
     public Reserve modifier(Long id, String description, Long lotId, Long entrepriseId,
-                            Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance) {
+                            Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance,
+                            Emplacement emplacement) {
         Reserve r = get(id);
-        appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance);
+        appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance, emplacement);
         return r;
     }
 
     private void appliquer(Reserve r, String description, Long lotId, Long entrepriseId,
-                           Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance) {
+                           Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance,
+                           Emplacement emplacement) {
         Lot lot = lots.findById(lotId).orElseThrow(() -> new NotFoundException("Lot", lotId));
         if (!lot.getOperation().getId().equals(r.getOperation().getId())) {
             throw new IllegalArgumentException("Le lot " + lotId + " n'appartient pas à cette opération");
@@ -71,6 +76,30 @@ public class ReserveService {
             r.setPhase(phase);
         }
         r.setEcheance(echeance);
+        placer(r, emplacement);
+    }
+
+    /** Position d'une réserve sur un plan ; null pour la retirer du plan. */
+    public record Emplacement(Long planId, Double x, Double y) {
+    }
+
+    private void placer(Reserve r, Emplacement e) {
+        if (e == null || e.planId() == null) {
+            r.setPlan(null);
+            r.setPlanX(null);
+            r.setPlanY(null);
+            return;
+        }
+        Plan plan = plans.findById(e.planId()).orElseThrow(() -> new NotFoundException("Plan", e.planId()));
+        if (!plan.getOperation().getId().equals(r.getOperation().getId())) {
+            throw new IllegalArgumentException("Le plan " + e.planId() + " n'appartient pas à cette opération");
+        }
+        if (e.x() == null || e.y() == null || e.x() < 0 || e.x() > 1 || e.y() < 0 || e.y() > 1) {
+            throw new IllegalArgumentException("La position sur le plan doit être comprise entre 0 et 1");
+        }
+        r.setPlan(plan);
+        r.setPlanX(e.x());
+        r.setPlanY(e.y());
     }
 
     public Reserve transition(Long id, ActionReserve action, String auteur, String commentaire) {

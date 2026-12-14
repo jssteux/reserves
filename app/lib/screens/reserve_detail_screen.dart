@@ -3,7 +3,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../plan_view.dart';
 import '../widgets.dart';
+import 'plan_screen.dart';
 import 'reserve_form_screen.dart';
 
 class ReserveDetailScreen extends StatefulWidget {
@@ -15,6 +17,7 @@ class ReserveDetailScreen extends StatefulWidget {
 
 class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
   late Future<ReserveDetail> _future;
+  Plan? _plan;
 
   @override
   void initState() {
@@ -23,7 +26,14 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.reserve(widget.reserveId);
+    _future = Api.instance.reserve(widget.reserveId).then((d) async {
+      final r = d.reserve;
+      final plan = r.estPlacee
+          ? (await Api.instance.plans(r.operationId)).where((p) => p.id == r.planId).firstOrNull
+          : null;
+      if (mounted) setState(() => _plan = plan);
+      return d;
+    });
   });
 
   @override
@@ -96,6 +106,27 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
                     ],
                   ),
                 ),
+              if (_plan != null && r.estPlacee) ...[
+                _titre('Plan : ${_plan!.nom}'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PlanScreen(plan: _plan!, reserveMiseEnAvant: r.id),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: ColoredBox(
+                        color: Colors.grey.shade100,
+                        child: PlanAvecEpingles(plan: _plan!, reserves: [r], reserveMiseEnAvant: r.id, zoomable: false),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               _titre(
                 'Photos (${d.photos.length})',
                 action: IconButton(icon: const Icon(Icons.add_a_photo), onPressed: () => _ajouterPhoto(r)),

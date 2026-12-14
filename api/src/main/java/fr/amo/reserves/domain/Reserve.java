@@ -39,6 +39,12 @@ public class Reserve {
     @Embedded
     private Localisation localisation = new Localisation();
 
+    /** Position sur un plan, en coordonnées relatives (0 à 1) depuis le coin haut gauche. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Plan plan;
+    private Double planX;
+    private Double planY;
+
     @Enumerated(EnumType.STRING)
     private Gravite gravite = Gravite.MINEURE;
 

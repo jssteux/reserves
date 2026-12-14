@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import 'plans_tab.dart';
 import 'pv_tab.dart';
 import 'reserve_form_screen.dart';
 import 'reserves_tab.dart';
@@ -45,12 +46,13 @@ class _OperationScreenState extends State<OperationScreen> {
     final onglets = [
       TableauDeBordTab(key: ValueKey('tdb$_version'), operationId: op.id, voirReserves: _voirReserves),
       ReservesTab(key: ValueKey('res$_version'), operationId: op.id, filtres: _filtres, onChange: _rafraichir),
+      PlansTab(key: ValueKey('plans$_version'), operationId: op.id),
       PvTab(key: ValueKey('pv$_version'), operationId: op.id),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(op.nom, overflow: TextOverflow.ellipsis)),
       body: onglets[_onglet],
-      floatingActionButton: _onglet == 2
+      floatingActionButton: _onglet >= 2
           ? null
           : FloatingActionButton.extended(
               icon: const Icon(Icons.add_a_photo),
@@ -72,6 +74,7 @@ class _OperationScreenState extends State<OperationScreen> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Tableau de bord'),
           NavigationDestination(icon: Icon(Icons.checklist), label: 'Réserves'),
+          NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Plans'),
           NavigationDestination(icon: Icon(Icons.description_outlined), label: 'PV'),
         ],
       ),

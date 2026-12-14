@@ -41,6 +41,7 @@ public class ReserveController {
                                    @RequestParam(required = false) Phase phase,
                                    @RequestParam(required = false) Boolean enRetard,
                                    @RequestParam(required = false) Boolean nonSoldees,
+                                   @RequestParam(required = false) Long planId,
                                    @RequestParam(required = false) String q) {
         Stream<Reserve> s = reserves.findByOperationIdOrderByNumeroAsc(operationId).stream();
         if (lotId != null) {
@@ -61,6 +62,9 @@ public class ReserveController {
         if (Boolean.TRUE.equals(nonSoldees)) {
             s = s.filter(r -> !r.getStatut().estSoldee());
         }
+        if (planId != null) {
+            s = s.filter(r -> r.getPlan() != null && r.getPlan().getId().equals(planId));
+        }
         if (q != null && !q.isBlank()) {
             String needle = q.toLowerCase(Locale.FRENCH);
             s = s.filter(r -> (r.getDescription() + " " + r.getLocalisation().libelle())
@@ -74,7 +78,7 @@ public class ReserveController {
     public ReserveDetailDto creer(@PathVariable Long operationId, @Valid @RequestBody ReserveInput in,
                                   @RequestHeader(value = "X-Utilisateur", required = false) String auteur) {
         return Mapper.detail(service.creer(operationId, in.description(), in.lotId(), in.entrepriseId(),
-                localisation(in.localisation()), in.gravite(), in.phase(), in.echeance(), auteur));
+                localisation(in.localisation()), in.gravite(), in.phase(), in.echeance(), emplacement(in), auteur));
     }
 
     @GetMapping("/reserves/{id}")
@@ -86,7 +90,7 @@ public class ReserveController {
     @PutMapping("/reserves/{id}")
     public ReserveDetailDto modifier(@PathVariable Long id, @Valid @RequestBody ReserveInput in) {
         return Mapper.detail(service.modifier(id, in.description(), in.lotId(), in.entrepriseId(),
-                localisation(in.localisation()), in.gravite(), in.phase(), in.echeance()));
+                localisation(in.localisation()), in.gravite(), in.phase(), in.echeance(), emplacement(in)));
     }
 
     @DeleteMapping("/reserves/{id}")
@@ -133,6 +137,10 @@ public class ReserveController {
     public void supprimerPhoto(@PathVariable Long id) {
         Photo p = photos.findById(id).orElseThrow(() -> new NotFoundException("Photo", id));
         p.getReserve().getPhotos().remove(p);
+    }
+
+    private static ReserveService.Emplacement emplacement(ReserveInput in) {
+        return in.planId() == null ? null : new ReserveService.Emplacement(in.planId(), in.planX(), in.planY());
     }
 
     private static Localisation localisation(LocalisationDto l) {

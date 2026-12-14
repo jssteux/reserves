@@ -117,4 +117,33 @@ class Api {
       'delaiLeveeJours': delai,
     }),
   );
+
+  Future<List<Plan>> plans(int operationId) async =>
+      (await _get('/api/operations/$operationId/plans') as List).map((p) => Plan.fromJson(p)).toList();
+
+  /// Importe un plan (image PNG ou JPEG).
+  Future<Plan> importerPlan(
+    int operationId,
+    Uint8List octets,
+    String nomFichier, {
+    required String nom,
+    String? batiment,
+    String? niveau,
+  }) async {
+    final req = http.MultipartRequest('POST', _uri('/api/operations/$operationId/plans'))
+      ..fields['nom'] = nom
+      ..fields['batiment'] = batiment ?? ''
+      ..fields['niveau'] = niveau ?? ''
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'fichier',
+          octets,
+          filename: nomFichier,
+          contentType: MediaType('image', nomFichier.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'),
+        ),
+      );
+    return Plan.fromJson(_decode(await http.Response.fromStream(await _client.send(req))));
+  }
+
+  Future<void> supprimerPlan(int id) async => _decode(await _client.delete(_uri('/api/plans/$id')));
 }

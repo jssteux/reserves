@@ -20,9 +20,11 @@ public class DemoData implements CommandLineRunner {
     private final EntrepriseRepository entreprises;
     private final LotRepository lots;
     private final ReserveService service;
+    private final PlanRepository plans;
 
     public DemoData(OperationRepository operations, EntrepriseRepository entreprises,
-                    LotRepository lots, ReserveService service) {
+                    LotRepository lots, ReserveService service, PlanRepository plans) {
+        this.plans = plans;
         this.operations = operations;
         this.entreprises = entreprises;
         this.lots = lots;
@@ -75,12 +77,43 @@ public class DemoData implements CommandLineRunner {
                 {"PLB", "Chasse d'eau qui coule en continu", "B", "R+1", "B12", "WC", Gravite.MINEURE, Phase.RECEPTION, 5, StatutReserve.REFUSEE},
                 {"ELE", "Éclairage parking niveau -1 défaillant", "B", "R-1", "Parking", "Allée centrale", Gravite.MAJEURE, Phase.OPR, -8, StatutReserve.OUVERTE},
                 {"MEN", "Volet roulant bloqué", "A", "RDC", "A02", "Séjour", Gravite.MAJEURE, Phase.GPA, 30, StatutReserve.OUVERTE},
+                {"PEI", "Plinthe décollée derrière la porte", "A", "R+1", "A11", "Entrée", Gravite.MINEURE, Phase.OPR, 12, StatutReserve.LEVEE},
+                {"ELE", "Interrupteur va-et-vient inversé", "A", "R+1", "A11", "Séjour", Gravite.MINEURE, Phase.OPR, -3, StatutReserve.OUVERTE},
+                {"PLB", "Robinet de machine à laver manquant", "A", "R+2", "A22", "Cuisine", Gravite.MAJEURE, Phase.RECEPTION, 20, StatutReserve.EN_COURS},
+                {"MEN", "Joint de porte-fenêtre arraché", "A", "R+2", "A22", "Séjour", Gravite.MINEURE, Phase.RECEPTION, 20, StatutReserve.VALIDEE},
+                {"PEI", "Traces de rouleau sur mur", "B", "R+1", "B11", "Chambre 1", Gravite.MINEURE, Phase.RECEPTION, 10, StatutReserve.OUVERTE},
         };
+        Map<String, PlanDeDemo> dessins = new HashMap<>();
+        Map<String, Plan> plansParNiveau = new HashMap<>();
+        for (String[] p : new String[][]{{"A", "R+1", "A11", "A12"}, {"A", "R+2", "A21", "A22"}, {"B", "R+1", "B11", "B12"}}) {
+            PlanDeDemo dessin = new PlanDeDemo("Bâtiment " + p[0] + " - " + p[1], p[2], p[3]);
+            Plan plan = new Plan();
+            plan.setOperation(op);
+            plan.setNom("Bât. " + p[0] + " " + p[1]);
+            plan.setBatiment(p[0]);
+            plan.setNiveau(p[1]);
+            plan.setContentType("image/png");
+            plan.setLargeur(PlanDeDemo.LARGEUR);
+            plan.setHauteur(PlanDeDemo.HAUTEUR);
+            plan.setContenu(dessin.png);
+            plansParNiveau.put(p[0] + p[1], plans.save(plan));
+            dessins.put(p[0] + p[1], dessin);
+        }
+
+        int i = 0;
         for (Object[] r : reserves) {
             Lot lot = l.get((String) r[0]);
+            String niveau = (String) r[2] + r[3];
+            String piece = r[4] + " " + r[5];
+            ReserveService.Emplacement emplacement = null;
+            if (dessins.containsKey(niveau) && dessins.get(niveau).pieces.containsKey(piece)) {
+                double[] pos = dessins.get(niveau).position(piece, (i % 3) - 1, ((i / 3) % 3) - 1);
+                emplacement = new ReserveService.Emplacement(plansParNiveau.get(niveau).getId(), pos[0], pos[1]);
+            }
+            i++;
             Reserve res = service.creer(op.getId(), (String) r[1], lot.getId(), null,
                     new Localisation((String) r[2], (String) r[3], (String) r[4], (String) r[5]),
-                    (Gravite) r[6], (Phase) r[7], today.plusDays((Integer) r[8]), "AMO");
+                    (Gravite) r[6], (Phase) r[7], today.plusDays((Integer) r[8]), emplacement, "AMO");
             avancer(res.getId(), (StatutReserve) r[9]);
         }
 
@@ -92,9 +125,9 @@ public class DemoData implements CommandLineRunner {
         Lot go2 = lot(op2, "02", "Gros œuvre", ents.get("GO"));
         Lot pei2 = lot(op2, "11", "Peinture", ents.get("PEI"));
         service.creer(op2.getId(), "Joint de dilatation non traité préau", go2.getId(), null,
-                new Localisation("Préau", "RDC", null, null), Gravite.MAJEURE, Phase.OPR, today.plusDays(20), "AMO");
+                new Localisation("Préau", "RDC", null, null), Gravite.MAJEURE, Phase.OPR, today.plusDays(20), null, "AMO");
         service.creer(op2.getId(), "Teinte non conforme salle 4", pei2.getId(), null,
-                new Localisation("Bât. élémentaire", "R+1", "Salle 4", null), Gravite.MINEURE, Phase.OPR, today.plusDays(20), "AMO");
+                new Localisation("Bât. élémentaire", "R+1", "Salle 4", null), Gravite.MINEURE, Phase.OPR, today.plusDays(20), null, "AMO");
     }
 
     private Lot lot(Operation op, String numero, String nom, Entreprise e) {

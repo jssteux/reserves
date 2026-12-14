@@ -131,6 +131,12 @@ class Reserve {
   final bool enRetard;
   final List<ActionReserve> actionsPossibles;
 
+  /// Position sur un plan, en coordonnées relatives (0 à 1).
+  final int? planId;
+  final double? planX, planY;
+
+  bool get estPlacee => planId != null && planX != null && planY != null;
+
   Reserve.fromJson(Map<String, dynamic> j)
     : id = j['id'],
       operationId = j['operationId'],
@@ -149,7 +155,35 @@ class Reserve {
       dateLevee = _date(j['dateLevee']),
       dateValidation = _date(j['dateValidation']),
       enRetard = j['enRetard'],
-      actionsPossibles = (j['actionsPossibles'] as List).map((a) => _enum(ActionReserve.values, a)).toList();
+      actionsPossibles = (j['actionsPossibles'] as List).map((a) => _enum(ActionReserve.values, a)).toList(),
+      planId = j['planId'],
+      planX = (j['planX'] as num?)?.toDouble(),
+      planY = (j['planY'] as num?)?.toDouble();
+}
+
+class Plan {
+  final int id, operationId;
+  final String nom;
+  final String? batiment, niveau;
+  final int largeur, hauteur;
+  final String imageUrl;
+  final int nbReserves, nbNonSoldees;
+
+  Plan.fromJson(Map<String, dynamic> j)
+    : id = j['id'],
+      operationId = j['operationId'],
+      nom = j['nom'],
+      batiment = j['batiment'],
+      niveau = j['niveau'],
+      largeur = j['largeur'],
+      hauteur = j['hauteur'],
+      imageUrl = j['imageUrl'],
+      nbReserves = j['nbReserves'],
+      nbNonSoldees = j['nbNonSoldees'];
+
+  double get ratio => hauteur == 0 ? 1 : largeur / hauteur;
+
+  String get sousTitre => [batiment, niveau].where((s) => s != null && s.isNotEmpty).join(' · ');
 }
 
 class Photo {
@@ -194,7 +228,12 @@ class ReserveInput {
   final Gravite gravite;
   final Phase phase;
   final DateTime? echeance;
+  final int? planId;
+  final double? planX, planY;
   ReserveInput({
+    this.planId,
+    this.planX,
+    this.planY,
     required this.description,
     required this.lotId,
     this.entrepriseId,
@@ -211,6 +250,9 @@ class ReserveInput {
     'gravite': gravite.name,
     'phase': phase.name,
     'echeance': _jour(echeance),
+    'planId': planId,
+    'planX': planX,
+    'planY': planY,
   };
 }
 
@@ -259,6 +301,7 @@ class Pv {
 class FiltresReserves {
   int? lotId;
   int? entrepriseId;
+  int? planId;
   Set<Statut> statuts = {};
   Phase? phase;
   bool enRetard = false;
@@ -271,6 +314,7 @@ class FiltresReserves {
   Map<String, dynamic> toQuery() => {
     if (lotId != null) 'lotId': '$lotId',
     if (entrepriseId != null) 'entrepriseId': '$entrepriseId',
+    if (planId != null) 'planId': '$planId',
     if (statuts.isNotEmpty) 'statut': statuts.map((s) => s.name).toList(),
     if (phase != null) 'phase': phase!.name,
     if (enRetard) 'enRetard': 'true',

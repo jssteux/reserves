@@ -43,7 +43,8 @@ public final class Dtos {
                              LocalisationDto localisation, Gravite gravite, Phase phase, StatutReserve statut,
                              LocalDate echeance, boolean enRetard, Instant dateCreation,
                              Instant dateLevee, Instant dateValidation,
-                             List<ActionReserve> actionsPossibles) {
+                             List<ActionReserve> actionsPossibles,
+                             Long planId, Double planX, Double planY) {
     }
 
     public record PhotoDto(Long id, String nomFichier, String contentType, Instant dateAjout,
@@ -59,7 +60,11 @@ public final class Dtos {
 
     public record ReserveInput(@NotBlank String description, @NotNull Long lotId, Long entrepriseId,
                                @Valid LocalisationDto localisation, Gravite gravite, Phase phase,
-                               LocalDate echeance) {
+                               LocalDate echeance, Long planId, Double planX, Double planY) {
+    }
+
+    public record PlanDto(Long id, Long operationId, String nom, String batiment, String niveau,
+                          int largeur, int hauteur, String imageUrl, long nbReserves, long nbNonSoldees) {
     }
 
     public record TransitionInput(@NotNull ActionReserve action, String auteur, String commentaire) {

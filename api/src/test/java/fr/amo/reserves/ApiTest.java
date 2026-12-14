@@ -94,6 +94,59 @@ class ApiTest {
     }
 
     @Test
+    void plansDeDemoAvecReservesPlacees() throws Exception {
+        long op = premiereOperation();
+        JsonNode plans = body(mvc.perform(get("/api/operations/{id}/plans", op))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].largeur").value(1600)));
+        long planId = plans.get(0).get("id").asLong();
+        mvc.perform(get("/api/plans/{id}/image", planId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+        mvc.perform(get("/api/operations/{id}/reserves", op).param("planId", String.valueOf(planId)))
+                .andExpect(jsonPath("$", not(empty())))
+                .andExpect(jsonPath("$[*].planX", everyItem(both(greaterThanOrEqualTo(0.0)).and(lessThanOrEqualTo(1.0)))));
+    }
+
+    @Test
+    void importerUnPlanEtYPlacerUneReserve() throws Exception {
+        long op = premiereOperation();
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(40, 20, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", png);
+        JsonNode plan = body(mvc.perform(multipart("/api/operations/{id}/plans", op)
+                        .file(new MockMultipartFile("fichier", "plan.png", "image/png", png.toByteArray()))
+                        .param("nom", "Sous-sol").param("batiment", "A").param("niveau", "R-1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.largeur").value(40))
+                .andExpect(jsonPath("$.hauteur").value(20)));
+        long planId = plan.get("id").asLong();
+        long lot = body(mvc.perform(get("/api/operations/{id}/lots", op))).get(0).get("id").asLong();
+
+        mvc.perform(post("/api/operations/{id}/reserves", op).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description":"x","lotId":%d,"planId":%d,"planX":1.5,"planY":0.5}
+                                """.formatted(lot, planId)))
+                .andExpect(status().isBadRequest());
+        long id = body(mvc.perform(post("/api/operations/{id}/reserves", op).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description":"Infiltration","lotId":%d,"planId":%d,"planX":0.25,"planY":0.75}
+                                """.formatted(lot, planId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reserve.planId").value(planId))
+                .andExpect(jsonPath("$.reserve.planX").value(0.25))).get("reserve").get("id").asLong();
+
+        mvc.perform(multipart("/api/operations/{id}/plans", op)
+                        .file(new MockMultipartFile("fichier", "plan.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                        .param("nom", "PDF"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(delete("/api/plans/{id}", planId)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/reserves/{id}", id)).andExpect(jsonPath("$.reserve.planId").value(nullValue()));
+    }
+
+    @Test
     void filtresEnRetardEtStatut() throws Exception {
         long op = premiereOperation();
         mvc.perform(get("/api/operations/{id}/reserves", op).param("enRetard", "true"))

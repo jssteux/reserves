@@ -5,13 +5,26 @@ import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../plan_view.dart';
 import '../widgets.dart';
+import 'plan_picker_screen.dart';
 
 /// Saisie ou modification d'une réserve, pensée pour le terrain (photo en un geste).
 class ReserveFormScreen extends StatefulWidget {
   final int operationId;
   final Reserve? reserve;
-  const ReserveFormScreen({super.key, required this.operationId, this.reserve});
+
+  /// Création depuis un plan : plan et position déjà choisis.
+  final Plan? planInitial;
+  final Offset? positionInitiale;
+
+  const ReserveFormScreen({
+    super.key,
+    required this.operationId,
+    this.reserve,
+    this.planInitial,
+    this.positionInitiale,
+  });
   @override
   State<ReserveFormScreen> createState() => _ReserveFormScreenState();
 }
@@ -19,8 +32,10 @@ class ReserveFormScreen extends StatefulWidget {
 class _ReserveFormScreenState extends State<ReserveFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _description = TextEditingController(text: widget.reserve?.description);
-  late final _batiment = TextEditingController(text: widget.reserve?.localisation.batiment);
-  late final _niveau = TextEditingController(text: widget.reserve?.localisation.niveau);
+  late final _batiment = TextEditingController(
+    text: widget.reserve?.localisation.batiment ?? widget.planInitial?.batiment,
+  );
+  late final _niveau = TextEditingController(text: widget.reserve?.localisation.niveau ?? widget.planInitial?.niveau);
   late final _local = TextEditingController(text: widget.reserve?.localisation.local);
   late final _piece = TextEditingController(text: widget.reserve?.localisation.piece);
   late int? _lotId = widget.reserve?.lotId;
@@ -30,6 +45,11 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
   late DateTime? _echeance = widget.reserve?.echeance ?? DateTime.now().add(const Duration(days: 30));
   final List<(Uint8List, String)> _photos = [];
   List<Lot> _lots = [];
+  List<Plan> _plans = [];
+  late int? _planId = widget.reserve?.planId ?? widget.planInitial?.id;
+  late Offset? _position = widget.reserve?.estPlacee == true
+      ? Offset(widget.reserve!.planX!, widget.reserve!.planY!)
+      : widget.positionInitiale;
   List<Entreprise> _entreprises = [];
   bool _envoi = false;
 
@@ -40,6 +60,89 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
     super.initState();
     Api.instance.lots(widget.operationId).then((l) => mounted ? setState(() => _lots = l) : null);
     Api.instance.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
+    Api.instance.plans(widget.operationId).then((p) => mounted ? setState(() => _plans = p) : null);
+  }
+
+  Plan? get _plan => _plans.where((p) => p.id == _planId).firstOrNull ?? widget.planInitial;
+
+  Future<void> _placerSurPlan(Plan plan) async {
+    final autres = await Api.instance.reserves(widget.operationId, FiltresReserves()..planId = plan.id);
+    if (!mounted) return;
+    final pos = await Navigator.push<Offset>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PlanPickerScreen(
+          plan: plan,
+          position: plan.id == _planId ? _position : null,
+          autresReserves: autres.where((r) => r.id != widget.reserve?.id).toList(),
+        ),
+      ),
+    );
+    if (pos == null) return;
+    setState(() {
+      _planId = plan.id;
+      _position = pos;
+      if (_batiment.text.isEmpty && plan.batiment != null) _batiment.text = plan.batiment!;
+      if (_niveau.text.isEmpty && plan.niveau != null) _niveau.text = plan.niveau!;
+    });
+  }
+
+  /// Plan proposé par défaut : celui du bâtiment et du niveau saisis.
+  Plan? get _planSuggere {
+    final b = _batiment.text.trim().toLowerCase(), n = _niveau.text.trim().toLowerCase();
+    return _plans
+        .where((p) => (p.batiment ?? '').toLowerCase() == b && (p.niveau ?? '').toLowerCase() == n)
+        .firstOrNull;
+  }
+
+  Widget _sectionPlan() {
+    final plan = _plan;
+    if (_plans.isEmpty && plan == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Text('Position sur plan', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        if (plan != null && _position != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: ColoredBox(
+              color: Colors.grey.shade100,
+              child: PlanAvecEpingles(plan: plan, position: _position, zoomable: false),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(child: Text(plan.nom)),
+              TextButton(onPressed: () => _placerSurPlan(plan), child: const Text('Déplacer')),
+              TextButton(
+                onPressed: () => setState(() {
+                  _planId = null;
+                  _position = null;
+                }),
+                child: const Text('Retirer'),
+              ),
+            ],
+          ),
+        ] else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in [
+                if (_planSuggere != null) _planSuggere!,
+                ..._plans.where((p) => p.id != _planSuggere?.id),
+              ])
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.push_pin_outlined),
+                  label: Text(p.nom),
+                  onPressed: () => _placerSurPlan(p),
+                ),
+            ],
+          ),
+      ],
+    );
   }
 
   Future<void> _prendrePhoto(ImageSource source) async {
@@ -69,6 +172,9 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
       gravite: _gravite,
       phase: _phase,
       echeance: _echeance,
+      planId: _position == null ? null : _planId,
+      planX: _position?.dx,
+      planY: _position?.dy,
     );
     try {
       final r = _edition
@@ -165,6 +271,7 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
                 ),
               ],
             ),
+            _sectionPlan(),
             const SizedBox(height: 16),
             DropdownButtonFormField<int>(
               value: _lots.any((l) => l.id == _lotId) ? _lotId : null,

@@ -5,6 +5,7 @@ saisie des réserves sur le terrain (OPR, réception, GPA), suivi de leur levée
 par les entreprises, validation par l'AMO et édition du PV de réception.
 
 ![Captures](docs/captures.png)
+![Plans](docs/captures-plans.png)
 
 | Dossier | Contenu |
 |---|---|
@@ -19,7 +20,7 @@ mvn spring-boot:run
 ```
 
 L'API écoute sur `http://localhost:8080`. Au premier démarrage, un jeu de démo est créé
-(2 opérations, 5 entreprises, 11 réserves dans différents statuts). La base est un fichier
+(2 opérations, 5 entreprises, 16 réserves dans différents statuts, 3 plans d'étage avec réserves placées). La base est un fichier
 H2 dans `api/data/` ; supprimer ce dossier pour repartir de zéro. Console H2 :
 `http://localhost:8080/h2-console` (URL JDBC `jdbc:h2:file:./data/reserves`, utilisateur `sa`).
 
@@ -44,7 +45,8 @@ Les manifestes Android et iOS autorisent déjà l'HTTP en clair et l'accès à l
 3. **Réserves** : recherche plein texte, filtres rapides et filtres détaillés (lot, entreprise, statut, phase, retard).
 4. **Nouvelle réserve** : photo ou galerie en premier, description, localisation (bâtiment, niveau, logement, pièce), lot et entreprise (titulaire du lot par défaut), gravité, phase, échéance.
 5. **Fiche réserve** : photos, actions du workflow, historique horodaté.
-6. **PV** : établissement d'un PV de réception (tous lots ou un lot) et ouverture du PDF.
+6. **Plans** : import d'un plan (image PNG ou JPEG) par bâtiment et niveau. Les réserves y apparaissent en épingles colorées selon leur statut. Toucher le plan crée une réserve à cet endroit ; le formulaire et la fiche réserve permettent aussi de placer ou de voir la réserve sur son plan.
+7. **PV** : établissement d'un PV de réception (tous lots ou un lot) et ouverture du PDF.
 
 ## Workflow d'une réserve
 
@@ -68,16 +70,18 @@ Un **PV de réception** reprend toutes les réserves non soldées des phases OPR
 | GET | `/api/operations/{id}/tableau-de-bord` | Avancement par lot et par entreprise |
 | GET/POST | `/api/operations/{id}/lots` | Lots de l'opération |
 | GET/POST | `/api/entreprises` | Entreprises |
-| GET | `/api/operations/{id}/reserves?lotId=&entrepriseId=&statut=&phase=&enRetard=&nonSoldees=&q=` | Liste filtrée |
+| GET | `/api/operations/{id}/reserves?lotId=&entrepriseId=&planId=&statut=&phase=&enRetard=&nonSoldees=&q=` | Liste filtrée |
 | POST | `/api/operations/{id}/reserves` | Création |
 | GET/PUT/DELETE | `/api/reserves/{id}` | Fiche (photos, historique) |
 | POST | `/api/reserves/{id}/transitions` | `{action: DEMARRER\|LEVER\|VALIDER\|REFUSER\|ROUVRIR, auteur, commentaire}` |
 | POST | `/api/reserves/{id}/photos` | Multipart `fichier`, `preuveLevee` |
 | GET/DELETE | `/api/photos/{id}` | Image |
+| GET/POST | `/api/operations/{id}/plans` | Plans de l'opération / import (multipart `fichier`, `nom`, `batiment`, `niveau`) |
+| GET/DELETE | `/api/plans/{id}/image`, `/api/plans/{id}` | Image du plan / suppression |
 | GET/POST | `/api/operations/{id}/pv` | PV de réception |
 | GET | `/api/pv/{id}/pdf` | PDF du PV |
 
 ## Limites du prototype
 
 Pas d'authentification ni de rôles (l'auteur des actions est « AMO »), pas de mode hors ligne,
-photos stockées en base, pas de plans ni de notifications aux entreprises.
+photos stockées en base, plans au format image uniquement (pas de PDF ni de DWG), pas de notifications aux entreprises.

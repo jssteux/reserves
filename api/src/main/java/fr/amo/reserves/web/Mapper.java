@@ -55,7 +55,8 @@ final class Mapper {
                 e == null ? null : e.getId(), e == null ? null : e.getRaisonSociale(),
                 localisation(r.getLocalisation()), r.getGravite(), r.getPhase(), r.getStatut(),
                 r.getEcheance(), r.estEnRetard(), r.getDateCreation(), r.getDateLevee(), r.getDateValidation(),
-                Workflow.actionsPossibles(r.getStatut()));
+                Workflow.actionsPossibles(r.getStatut()),
+                r.getPlan() == null ? null : r.getPlan().getId(), r.getPlanX(), r.getPlanY());
     }
 
     static PhotoDto photo(Photo p) {
@@ -71,6 +72,12 @@ final class Mapper {
         return new ReserveDetailDto(reserve(r),
                 r.getPhotos().stream().map(Mapper::photo).toList(),
                 r.getHistorique().stream().map(Mapper::historique).toList());
+    }
+
+    static PlanDto plan(Plan p, Collection<Reserve> reserves) {
+        return new PlanDto(p.getId(), p.getOperation().getId(), p.getNom(), p.getBatiment(), p.getNiveau(),
+                p.getLargeur(), p.getHauteur(), "/api/plans/" + p.getId() + "/image", reserves.size(),
+                reserves.stream().filter(r -> !r.getStatut().estSoldee()).count());
     }
 
     static PvDto pv(PvReception pv) {
