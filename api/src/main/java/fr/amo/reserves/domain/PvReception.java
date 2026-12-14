@@ -34,6 +34,13 @@ public class PvReception {
     /** Délai accordé pour lever les réserves, en jours. */
     private Integer delaiLeveeJours;
 
+    /** Joindre l'annexe photographique (photos et extrait de plan). Null = oui, pour les PV existants. */
+    private Boolean avecPhotos;
+
+    public boolean inclurePhotos() {
+        return avecPhotos == null || avecPhotos;
+    }
+
     @ManyToMany
     @OrderBy("numero ASC")
     private List<Reserve> reserves = new ArrayList<>();

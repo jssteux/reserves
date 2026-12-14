@@ -59,6 +59,7 @@ class _PvTabState extends State<PvTab> {
                           pv.lotLibelle ?? 'Tous lots',
                           pv.avecReserves ? 'avec ${pv.nbReserves} réserve(s)' : 'sans réserve',
                           if (pv.delaiLeveeJours != null) 'levée sous ${pv.delaiLeveeJours} j',
+                          if (pv.avecReserves && pv.avecPhotos) 'avec annexe photos',
                         ].join(' · '),
                       ),
                       trailing: const Icon(Icons.open_in_new),
@@ -77,6 +78,7 @@ class _PvTabState extends State<PvTab> {
     DateTime date = DateTime.now();
     int? lotId;
     final delai = TextEditingController(text: '60');
+    var avecPhotos = true;
     final obs = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -121,6 +123,13 @@ class _PvTabState extends State<PvTab> {
                   maxLines: 3,
                   decoration: const InputDecoration(labelText: 'Observations'),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Inclure les photos'),
+                  subtitle: const Text('Annexe avec les photos et la position sur plan de chaque réserve'),
+                  value: avecPhotos,
+                  onChanged: (v) => setD(() => avecPhotos = v),
+                ),
               ],
             ),
           ),
@@ -133,7 +142,14 @@ class _PvTabState extends State<PvTab> {
     );
     if (ok != true) return;
     try {
-      await Api.instance.creerPv(widget.operationId, date, lotId, obs.text.trim(), int.tryParse(delai.text));
+      await Api.instance.creerPv(
+        widget.operationId,
+        date,
+        lotId,
+        obs.text.trim(),
+        int.tryParse(delai.text),
+        avecPhotos: avecPhotos,
+      );
       _charger();
     } catch (e) {
       if (mounted) afficherErreur(context, e);

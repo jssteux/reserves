@@ -84,6 +84,6 @@ final class Mapper {
         return new PvDto(pv.getId(), pv.getOperation().getId(), pv.getDateReception(),
                 pv.getLot() == null ? null : pv.getLot().getId(), libelleLot(pv.getLot()),
                 pv.getObservations(), pv.getDelaiLeveeJours(), pv.isAvecReserves(), pv.getReserves().size(),
-                "/api/pv/" + pv.getId() + "/pdf");
+                pv.inclurePhotos(), "/api/pv/" + pv.getId() + "/pdf");
     }
 }

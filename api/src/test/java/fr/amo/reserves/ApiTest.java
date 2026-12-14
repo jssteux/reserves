@@ -157,17 +157,44 @@ class ApiTest {
     }
 
     @Test
-    void pvDeReceptionEtPdf() throws Exception {
+    void pvDeReceptionEtPdfAvecAnnexePhotographique() throws Exception {
         long op = premiereOperation();
+        // Une photo sur une réserve non soldée placée sur un plan
+        JsonNode placee = body(mvc.perform(get("/api/operations/{id}/reserves", op)
+                .param("nonSoldees", "true").param("planId", "1"))).get(0);
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(320, 240, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream jpg = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "jpg", jpg);
+        mvc.perform(multipart("/api/reserves/{id}/photos", placee.get("id").asLong())
+                        .file(new MockMultipartFile("fichier", "constat.jpg", "image/jpeg", jpg.toByteArray())))
+                .andExpect(status().isCreated());
+
         JsonNode pv = body(mvc.perform(post("/api/operations/{id}/pv", op)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dateReception\":\"2026-12-01\",\"delaiLeveeJours\":60}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.avecReserves").value(true)));
+                .andExpect(jsonPath("$.avecReserves").value(true))
+                .andExpect(jsonPath("$.avecPhotos").value(true)));
         byte[] pdf = mvc.perform(get(pv.get("pdfUrl").asText()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        com.lowagie.text.pdf.PdfReader reader = new com.lowagie.text.pdf.PdfReader(pdf);
+        assertThat(reader.getNumberOfPages()).isGreaterThanOrEqualTo(2);
+        StringBuilder texte = new StringBuilder();
+        var extracteur = new com.lowagie.text.pdf.parser.PdfTextExtractor(reader);
+        for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+            texte.append(extracteur.getTextFromPage(page));
+        }
+        assertThat(texte.toString()).contains("ANNEXE PHOTOGRAPHIQUE").contains("Constat du").contains("Plan B")
+                .contains("voir annexe photographique");
+
+        JsonNode sansPhotos = body(mvc.perform(post("/api/operations/{id}/pv", op)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dateReception\":\"2026-12-01\",\"avecPhotos\":false}"))
+                .andExpect(jsonPath("$.avecPhotos").value(false)));
+        byte[] pdf2 = mvc.perform(get(sansPhotos.get("pdfUrl").asText())).andReturn().getResponse().getContentAsByteArray();
+        assertThat(new com.lowagie.text.pdf.PdfReader(pdf2).getNumberOfPages()).isLessThan(reader.getNumberOfPages());
     }
 }

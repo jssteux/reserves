@@ -109,12 +109,20 @@ class Api {
   Future<List<Pv>> pvs(int operationId) async =>
       (await _get('/api/operations/$operationId/pv') as List).map((p) => Pv.fromJson(p)).toList();
 
-  Future<Pv> creerPv(int operationId, DateTime date, int? lotId, String? observations, int? delai) async => Pv.fromJson(
+  Future<Pv> creerPv(
+    int operationId,
+    DateTime date,
+    int? lotId,
+    String? observations,
+    int? delai, {
+    bool avecPhotos = true,
+  }) async => Pv.fromJson(
     await _post('/api/operations/$operationId/pv', {
       'dateReception': jourIso(date),
       'lotId': lotId,
       'observations': observations,
       'delaiLeveeJours': delai,
+      'avecPhotos': avecPhotos,
     }),
   );
 

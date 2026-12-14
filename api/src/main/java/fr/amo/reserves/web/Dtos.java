@@ -80,10 +80,10 @@ public final class Dtos {
 
     public record PvDto(Long id, Long operationId, LocalDate dateReception, Long lotId, String lotLibelle,
                         String observations, Integer delaiLeveeJours, boolean avecReserves, int nbReserves,
-                        String pdfUrl) {
+                        boolean avecPhotos, String pdfUrl) {
     }
 
     public record PvInput(@NotNull LocalDate dateReception, Long lotId, String observations,
-                          Integer delaiLeveeJours) {
+                          Integer delaiLeveeJours, Boolean avecPhotos) {
     }
 }

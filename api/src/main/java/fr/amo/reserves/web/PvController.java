@@ -51,6 +51,7 @@ public class PvController {
         pv.setDateReception(in.dateReception());
         pv.setObservations(in.observations());
         pv.setDelaiLeveeJours(in.delaiLeveeJours());
+        pv.setAvecPhotos(in.avecPhotos() == null || in.avecPhotos());
         if (in.lotId() != null) {
             pv.setLot(lots.findById(in.lotId()).orElseThrow(() -> new NotFoundException("Lot", in.lotId())));
         }

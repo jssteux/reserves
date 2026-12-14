@@ -285,6 +285,7 @@ class Pv {
   final String? lotLibelle, observations;
   final int? delaiLeveeJours;
   final bool avecReserves;
+  final bool avecPhotos;
   final int nbReserves;
   final String pdfUrl;
   Pv.fromJson(Map<String, dynamic> j)
@@ -294,6 +295,7 @@ class Pv {
       observations = j['observations'],
       delaiLeveeJours = j['delaiLeveeJours'],
       avecReserves = j['avecReserves'],
+      avecPhotos = j['avecPhotos'] ?? true,
       nbReserves = j['nbReserves'],
       pdfUrl = j['pdfUrl'];
 }

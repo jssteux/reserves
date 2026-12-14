@@ -56,7 +56,7 @@ Les manifestes Android et iOS autorisent déjà l'HTTP en clair et l'accès à l
 4. **Nouvelle réserve** : photo ou galerie en premier, description, localisation (bâtiment, niveau, logement, pièce), lot et entreprise (titulaire du lot par défaut), gravité, phase, échéance.
 5. **Fiche réserve** : photos, actions du workflow, historique horodaté.
 6. **Plans** : import d'un plan (image PNG ou JPEG) par bâtiment et niveau. Les réserves y apparaissent en épingles colorées selon leur statut. Toucher le plan crée une réserve à cet endroit ; le formulaire et la fiche réserve permettent aussi de placer ou de voir la réserve sur son plan.
-7. **PV** : établissement d'un PV de réception (tous lots ou un lot) et ouverture du PDF.
+7. **PV** : établissement d'un PV de réception (tous lots ou un lot) et ouverture du PDF. Une annexe photographique, désactivable, reprend pour chaque réserve un extrait de plan avec sa position et ses photos (constat puis levée).
 
 ## Workflow d'une réserve
 
