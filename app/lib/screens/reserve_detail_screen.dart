@@ -22,38 +22,48 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     _charger();
   }
 
-  void _charger() => setState(() { _future = Api.instance.reserve(widget.reserveId)); });
+  void _charger() => setState(() {
+    _future = Api.instance.reserve(widget.reserveId);
+  });
 
   @override
   Widget build(BuildContext context) => Chargement<ReserveDetail>(
-        future: _future,
-        onRetry: _charger,
-        builder: (context, d) {
-          final r = d.reserve;
-          return Scaffold(
-            appBar: AppBar(
-              title: Text('Réserve n°${r.numero}'),
-              actions: [
-                IconButton(icon: const Icon(Icons.edit), tooltip: 'Modifier', onPressed: () => _modifier(r)),
-                PopupMenuButton<String>(
-                  onSelected: (_) => _supprimer(),
-                  itemBuilder: (_) => [const PopupMenuItem(value: 'suppr', child: Text('Supprimer'))],
-                ),
-              ],
+    future: _future,
+    onRetry: _charger,
+    builder: (context, d) {
+      final r = d.reserve;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text('Réserve n°${r.numero}'),
+          actions: [
+            IconButton(icon: const Icon(Icons.edit), tooltip: 'Modifier', onPressed: () => _modifier(r)),
+            PopupMenuButton<String>(
+              onSelected: (_) => _supprimer(),
+              itemBuilder: (_) => [const PopupMenuItem(value: 'suppr', child: Text('Supprimer'))],
             ),
-            body: RefreshIndicator(
-              onRefresh: () async => _charger(),
-              child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Wrap(spacing: 6, runSpacing: 4, children: [
-                        StatutPastille(r.statut),
-                        Pastille(r.gravite.libelle, couleurGravite(r.gravite)),
-                        Pastille(r.phase.libelle, Colors.blueGrey),
-                        if (r.enRetard) const RetardPastille(),
-                      ]),
+          ],
+        ),
+        body: RefreshIndicator(
+          onRefresh: () async => _charger(),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatutPastille(r.statut),
+                          Pastille(r.gravite.libelle, couleurGravite(r.gravite)),
+                          Pastille(r.phase.libelle, Colors.blueGrey),
+                          if (r.enRetard) const RetardPastille(),
+                        ],
+                      ),
                       const SizedBox(height: 12),
                       Text(r.description, style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 12),
@@ -61,84 +71,120 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
                       _info(Icons.construction, r.lotLibelle),
                       _info(Icons.business, r.entrepriseNom ?? 'Aucune entreprise'),
                       _info(Icons.event, 'Échéance : ${formatJour(r.echeance)}'),
-                      if (r.dateLevee != null) _info(Icons.build_circle, 'Levée déclarée le ${formatJour(r.dateLevee)}'),
+                      if (r.dateLevee != null)
+                        _info(Icons.build_circle, 'Levée déclarée le ${formatJour(r.dateLevee)}'),
                       if (r.dateValidation != null) _info(Icons.verified, 'Validée le ${formatJour(r.dateValidation)}'),
-                    ]),
+                    ],
                   ),
                 ),
-                if (r.actionsPossibles.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+              ),
+              if (r.actionsPossibles.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
                       for (final a in r.actionsPossibles)
                         a == ActionReserve.VALIDER
                             ? FilledButton.icon(
-                                onPressed: () => _transition(r, a), icon: const Icon(Icons.check), label: Text(a.libelle))
+                                onPressed: () => _transition(r, a),
+                                icon: const Icon(Icons.check),
+                                label: Text(a.libelle),
+                              )
                             : OutlinedButton(onPressed: () => _transition(r, a), child: Text(a.libelle)),
-                    ]),
+                    ],
                   ),
-                _titre('Photos (${d.photos.length})',
-                    action: IconButton(icon: const Icon(Icons.add_a_photo), onPressed: () => _ajouterPhoto(r))),
-                if (d.photos.isEmpty)
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Aucune photo'))
-                else
-                  SizedBox(
-                    height: 120,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      children: [
-                        for (final p in d.photos)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => _agrandir(p),
-                              child: Stack(children: [
+                ),
+              _titre(
+                'Photos (${d.photos.length})',
+                action: IconButton(icon: const Icon(Icons.add_a_photo), onPressed: () => _ajouterPhoto(r)),
+              ),
+              if (d.photos.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Aucune photo'))
+              else
+                SizedBox(
+                  height: 120,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final p in d.photos)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () => _agrandir(p),
+                            child: Stack(
+                              children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(Api.instance.url(p.url), width: 120, height: 120, fit: BoxFit.cover),
+                                  child: Image.network(
+                                    Api.instance.url(p.url),
+                                    width: 120,
+                                    height: 120,
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
                                 if (p.preuveLevee)
                                   const Positioned(
-                                      left: 4, bottom: 4, child: Pastille('Levée', Colors.green, icone: Icons.check)),
-                              ]),
+                                    left: 4,
+                                    bottom: 4,
+                                    child: Pastille('Levée', Colors.green, icone: Icons.check),
+                                  ),
+                              ],
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
-                _titre('Historique'),
-                for (final h in d.historique.reversed)
-                  ListTile(
-                    dense: true,
-                    leading: Icon(Icons.circle, size: 12, color: h.statutApres == null ? null : couleurStatut(h.statutApres!)),
-                    title: Text(h.statutAvant == null
-                        ? 'Création'
-                        : '${h.statutAvant!.libelle} → ${h.statutApres!.libelle}'),
-                    subtitle: Text([
+                ),
+              _titre('Historique'),
+              for (final h in d.historique.reversed)
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    Icons.circle,
+                    size: 12,
+                    color: h.statutApres == null ? null : couleurStatut(h.statutApres!),
+                  ),
+                  title: Text(
+                    h.statutAvant == null ? 'Création' : '${h.statutAvant!.libelle} → ${h.statutApres!.libelle}',
+                  ),
+                  subtitle: Text(
+                    [
                       '${formatJour(h.date.toLocal())} ${h.date.toLocal().hour.toString().padLeft(2, '0')}:${h.date.toLocal().minute.toString().padLeft(2, '0')}',
                       if (h.auteur != null) h.auteur!,
                       if (h.commentaire != null && h.commentaire!.isNotEmpty) h.commentaire!,
-                    ].join(' · ')),
+                    ].join(' · '),
                   ),
-              ]),
-            ),
-          );
-        },
+                ),
+            ],
+          ),
+        ),
       );
+    },
+  );
 
   Widget _info(IconData icone, String texte) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(children: [Icon(icone, size: 18), const SizedBox(width: 8), Expanded(child: Text(texte))]),
-      );
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        Icon(icone, size: 18),
+        const SizedBox(width: 8),
+        Expanded(child: Text(texte)),
+      ],
+    ),
+  );
 
   Widget _titre(String texte, {Widget? action}) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
-        child: Row(children: [
-          Expanded(child: Text(texte, style: Theme.of(context).textTheme.titleMedium)),
-          if (action != null) action,
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
+    child: Row(
+      children: [
+        Expanded(child: Text(texte, style: Theme.of(context).textTheme.titleMedium)),
+        if (action != null) action,
+      ],
+    ),
+  );
 
   Future<void> _transition(Reserve r, ActionReserve a) async {
     String? commentaire;
@@ -175,16 +221,20 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Wrap(children: [
-          ListTile(
+        child: Wrap(
+          children: [
+            ListTile(
               leading: const Icon(Icons.photo_camera),
               title: const Text('Prendre une photo'),
-              onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-          ListTile(
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text('Choisir dans la galerie'),
-              onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
-        ]),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
       ),
     );
     if (source == null) return;
@@ -192,8 +242,12 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     if (x == null) return;
     try {
       // Une photo ajoutée après déclaration de levée sert de preuve.
-      await Api.instance.ajouterPhoto(r.id, await x.readAsBytes(), x.name,
-          preuveLevee: r.statut == Statut.LEVEE || r.statut == Statut.VALIDEE);
+      await Api.instance.ajouterPhoto(
+        r.id,
+        await x.readAsBytes(),
+        x.name,
+        preuveLevee: r.statut == Statut.LEVEE || r.statut == Statut.VALIDEE,
+      );
       _charger();
     } catch (e) {
       if (mounted) afficherErreur(context, e);
@@ -201,15 +255,17 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
   }
 
   void _agrandir(Photo p) => showDialog(
-        context: context,
-        builder: (ctx) => Dialog(
-          child: InteractiveViewer(child: Image.network(Api.instance.url(p.url))),
-        ),
-      );
+    context: context,
+    builder: (ctx) => Dialog(child: InteractiveViewer(child: Image.network(Api.instance.url(p.url)))),
+  );
 
   Future<void> _modifier(Reserve r) async {
     final ok = await Navigator.push<bool>(
-        context, MaterialPageRoute(builder: (_) => ReserveFormScreen(operationId: r.operationId, reserve: r)));
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReserveFormScreen(operationId: r.operationId, reserve: r),
+      ),
+    );
     if (ok == true) _charger();
   }
 

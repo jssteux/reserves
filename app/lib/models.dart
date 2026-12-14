@@ -49,11 +49,11 @@ T _enum<T extends Enum>(List<T> values, dynamic name) => values.byName(name as S
 class Compteurs {
   final int total, nonSoldees, enRetard, aValider, validees;
   Compteurs.fromJson(Map<String, dynamic> j)
-      : total = j['total'],
-        nonSoldees = j['nonSoldees'],
-        enRetard = j['enRetard'],
-        aValider = j['aValider'],
-        validees = j['validees'];
+    : total = j['total'],
+      nonSoldees = j['nonSoldees'],
+      enRetard = j['enRetard'],
+      aValider = j['aValider'],
+      validees = j['validees'];
 
   double get avancement => total == 0 ? 1 : validees / total;
 }
@@ -66,13 +66,13 @@ class Operation {
   final Compteurs compteurs;
 
   Operation.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        nom = j['nom'],
-        adresse = j['adresse'],
-        maitreOuvrage = j['maitreOuvrage'],
-        dateReception = _date(j['dateReception']),
-        finGpa = _date(j['finGpa']),
-        compteurs = Compteurs.fromJson(j['compteurs']);
+    : id = j['id'],
+      nom = j['nom'],
+      adresse = j['adresse'],
+      maitreOuvrage = j['maitreOuvrage'],
+      dateReception = _date(j['dateReception']),
+      finGpa = _date(j['finGpa']),
+      compteurs = Compteurs.fromJson(j['compteurs']);
 }
 
 class Entreprise {
@@ -80,11 +80,11 @@ class Entreprise {
   final String raisonSociale;
   final String? contact, email, telephone;
   Entreprise.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        raisonSociale = j['raisonSociale'],
-        contact = j['contact'],
-        email = j['email'],
-        telephone = j['telephone'];
+    : id = j['id'],
+      raisonSociale = j['raisonSociale'],
+      contact = j['contact'],
+      email = j['email'],
+      telephone = j['telephone'];
 }
 
 class Lot {
@@ -94,11 +94,11 @@ class Lot {
   final int? entrepriseId;
   final String? entrepriseNom;
   Lot.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        numero = j['numero'],
-        nom = j['nom'],
-        entrepriseId = j['entrepriseId'],
-        entrepriseNom = j['entrepriseNom'];
+    : id = j['id'],
+      numero = j['numero'],
+      nom = j['nom'],
+      entrepriseId = j['entrepriseId'],
+      entrepriseNom = j['entrepriseNom'];
 
   String get libelle => numero == null ? nom : '$numero - $nom';
 }
@@ -108,11 +108,11 @@ class Localisation {
   final String libelle;
   const Localisation({this.batiment, this.niveau, this.local, this.piece, this.libelle = ''});
   Localisation.fromJson(Map<String, dynamic> j)
-      : batiment = j['batiment'],
-        niveau = j['niveau'],
-        local = j['local'],
-        piece = j['piece'],
-        libelle = j['libelle'] ?? '';
+    : batiment = j['batiment'],
+      niveau = j['niveau'],
+      local = j['local'],
+      piece = j['piece'],
+      libelle = j['libelle'] ?? '';
   Map<String, dynamic> toJson() => {'batiment': batiment, 'niveau': niveau, 'local': local, 'piece': piece};
 }
 
@@ -132,24 +132,24 @@ class Reserve {
   final List<ActionReserve> actionsPossibles;
 
   Reserve.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        operationId = j['operationId'],
-        numero = j['numero'],
-        description = j['description'],
-        lotId = j['lotId'],
-        lotLibelle = j['lotLibelle'],
-        entrepriseId = j['entrepriseId'],
-        entrepriseNom = j['entrepriseNom'],
-        localisation = Localisation.fromJson(j['localisation']),
-        gravite = _enum(Gravite.values, j['gravite']),
-        phase = _enum(Phase.values, j['phase']),
-        statut = _enum(Statut.values, j['statut']),
-        echeance = _date(j['echeance']),
-        dateCreation = _date(j['dateCreation']),
-        dateLevee = _date(j['dateLevee']),
-        dateValidation = _date(j['dateValidation']),
-        enRetard = j['enRetard'],
-        actionsPossibles = (j['actionsPossibles'] as List).map((a) => _enum(ActionReserve.values, a)).toList();
+    : id = j['id'],
+      operationId = j['operationId'],
+      numero = j['numero'],
+      description = j['description'],
+      lotId = j['lotId'],
+      lotLibelle = j['lotLibelle'],
+      entrepriseId = j['entrepriseId'],
+      entrepriseNom = j['entrepriseNom'],
+      localisation = Localisation.fromJson(j['localisation']),
+      gravite = _enum(Gravite.values, j['gravite']),
+      phase = _enum(Phase.values, j['phase']),
+      statut = _enum(Statut.values, j['statut']),
+      echeance = _date(j['echeance']),
+      dateCreation = _date(j['dateCreation']),
+      dateLevee = _date(j['dateLevee']),
+      dateValidation = _date(j['dateValidation']),
+      enRetard = j['enRetard'],
+      actionsPossibles = (j['actionsPossibles'] as List).map((a) => _enum(ActionReserve.values, a)).toList();
 }
 
 class Photo {
@@ -158,10 +158,10 @@ class Photo {
   final bool preuveLevee;
   final DateTime? dateAjout;
   Photo.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        url = j['url'],
-        preuveLevee = j['preuveLevee'],
-        dateAjout = _date(j['dateAjout']);
+    : id = j['id'],
+      url = j['url'],
+      preuveLevee = j['preuveLevee'],
+      dateAjout = _date(j['dateAjout']);
 }
 
 class Historique {
@@ -169,11 +169,11 @@ class Historique {
   final Statut? statutAvant, statutApres;
   final String? auteur, commentaire;
   Historique.fromJson(Map<String, dynamic> j)
-      : date = DateTime.parse(j['date']),
-        statutAvant = j['statutAvant'] == null ? null : _enum(Statut.values, j['statutAvant']),
-        statutApres = j['statutApres'] == null ? null : _enum(Statut.values, j['statutApres']),
-        auteur = j['auteur'],
-        commentaire = j['commentaire'];
+    : date = DateTime.parse(j['date']),
+      statutAvant = j['statutAvant'] == null ? null : _enum(Statut.values, j['statutAvant']),
+      statutApres = j['statutApres'] == null ? null : _enum(Statut.values, j['statutApres']),
+      auteur = j['auteur'],
+      commentaire = j['commentaire'];
 }
 
 class ReserveDetail {
@@ -181,9 +181,9 @@ class ReserveDetail {
   final List<Photo> photos;
   final List<Historique> historique;
   ReserveDetail.fromJson(Map<String, dynamic> j)
-      : reserve = Reserve.fromJson(j['reserve']),
-        photos = (j['photos'] as List).map((p) => Photo.fromJson(p)).toList(),
-        historique = (j['historique'] as List).map((h) => Historique.fromJson(h)).toList();
+    : reserve = Reserve.fromJson(j['reserve']),
+      photos = (j['photos'] as List).map((p) => Photo.fromJson(p)).toList(),
+      historique = (j['historique'] as List).map((h) => Historique.fromJson(h)).toList();
 }
 
 class ReserveInput {
@@ -204,14 +204,14 @@ class ReserveInput {
     this.echeance,
   });
   Map<String, dynamic> toJson() => {
-        'description': description,
-        'lotId': lotId,
-        'entrepriseId': entrepriseId,
-        'localisation': localisation.toJson(),
-        'gravite': gravite.name,
-        'phase': phase.name,
-        'echeance': _jour(echeance),
-      };
+    'description': description,
+    'lotId': lotId,
+    'entrepriseId': entrepriseId,
+    'localisation': localisation.toJson(),
+    'gravite': gravite.name,
+    'phase': phase.name,
+    'echeance': _jour(echeance),
+  };
 }
 
 class LigneAvancement {
@@ -219,22 +219,22 @@ class LigneAvancement {
   final String libelle;
   final int total, nonSoldees, enRetard, aValider, validees;
   LigneAvancement.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        libelle = j['libelle'],
-        total = j['total'],
-        nonSoldees = j['nonSoldees'],
-        enRetard = j['enRetard'],
-        aValider = j['aValider'],
-        validees = j['validees'];
+    : id = j['id'],
+      libelle = j['libelle'],
+      total = j['total'],
+      nonSoldees = j['nonSoldees'],
+      enRetard = j['enRetard'],
+      aValider = j['aValider'],
+      validees = j['validees'];
 }
 
 class TableauDeBord {
   final Operation operation;
   final List<LigneAvancement> parLot, parEntreprise;
   TableauDeBord.fromJson(Map<String, dynamic> j)
-      : operation = Operation.fromJson(j['operation']),
-        parLot = (j['parLot'] as List).map((l) => LigneAvancement.fromJson(l)).toList(),
-        parEntreprise = (j['parEntreprise'] as List).map((l) => LigneAvancement.fromJson(l)).toList();
+    : operation = Operation.fromJson(j['operation']),
+      parLot = (j['parLot'] as List).map((l) => LigneAvancement.fromJson(l)).toList(),
+      parEntreprise = (j['parEntreprise'] as List).map((l) => LigneAvancement.fromJson(l)).toList();
 }
 
 class Pv {
@@ -246,14 +246,14 @@ class Pv {
   final int nbReserves;
   final String pdfUrl;
   Pv.fromJson(Map<String, dynamic> j)
-      : id = j['id'],
-        dateReception = DateTime.parse(j['dateReception']),
-        lotLibelle = j['lotLibelle'],
-        observations = j['observations'],
-        delaiLeveeJours = j['delaiLeveeJours'],
-        avecReserves = j['avecReserves'],
-        nbReserves = j['nbReserves'],
-        pdfUrl = j['pdfUrl'];
+    : id = j['id'],
+      dateReception = DateTime.parse(j['dateReception']),
+      lotLibelle = j['lotLibelle'],
+      observations = j['observations'],
+      delaiLeveeJours = j['delaiLeveeJours'],
+      avecReserves = j['avecReserves'],
+      nbReserves = j['nbReserves'],
+      pdfUrl = j['pdfUrl'];
 }
 
 class FiltresReserves {
@@ -269,18 +269,17 @@ class FiltresReserves {
       lotId != null || entrepriseId != null || statuts.isNotEmpty || phase != null || enRetard || nonSoldees;
 
   Map<String, dynamic> toQuery() => {
-        if (lotId != null) 'lotId': '$lotId',
-        if (entrepriseId != null) 'entrepriseId': '$entrepriseId',
-        if (statuts.isNotEmpty) 'statut': statuts.map((s) => s.name).toList(),
-        if (phase != null) 'phase': phase!.name,
-        if (enRetard) 'enRetard': 'true',
-        if (nonSoldees) 'nonSoldees': 'true',
-        if (q.isNotEmpty) 'q': q,
-      };
+    if (lotId != null) 'lotId': '$lotId',
+    if (entrepriseId != null) 'entrepriseId': '$entrepriseId',
+    if (statuts.isNotEmpty) 'statut': statuts.map((s) => s.name).toList(),
+    if (phase != null) 'phase': phase!.name,
+    if (enRetard) 'enRetard': 'true',
+    if (nonSoldees) 'nonSoldees': 'true',
+    if (q.isNotEmpty) 'q': q,
+  };
 }
 
-String formatJour(DateTime? d) => d == null
-    ? '-'
-    : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+String formatJour(DateTime? d) =>
+    d == null ? '-' : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 String jourIso(DateTime d) => _jour(d)!;

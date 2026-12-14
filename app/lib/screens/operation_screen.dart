@@ -44,8 +44,7 @@ class _OperationScreenState extends State<OperationScreen> {
     final op = widget.operation;
     final onglets = [
       TableauDeBordTab(key: ValueKey('tdb$_version'), operationId: op.id, voirReserves: _voirReserves),
-      ReservesTab(
-          key: ValueKey('res$_version'), operationId: op.id, filtres: _filtres, onChange: _rafraichir),
+      ReservesTab(key: ValueKey('res$_version'), operationId: op.id, filtres: _filtres, onChange: _rafraichir),
       PvTab(key: ValueKey('pv$_version'), operationId: op.id),
     ];
     return Scaffold(
@@ -58,7 +57,9 @@ class _OperationScreenState extends State<OperationScreen> {
               label: const Text('Réserve'),
               onPressed: () async {
                 final cree = await Navigator.push<bool>(
-                    context, MaterialPageRoute(builder: (_) => ReserveFormScreen(operationId: op.id)));
+                  context,
+                  MaterialPageRoute(builder: (_) => ReserveFormScreen(operationId: op.id)),
+                );
                 if (cree == true) _rafraichir();
               },
             ),

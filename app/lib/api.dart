@@ -51,12 +51,14 @@ class Api {
       (await _get('/api/operations') as List).map((o) => Operation.fromJson(o)).toList();
 
   Future<Operation> creerOperation(String nom, String? adresse, String? maitreOuvrage, DateTime? reception) async =>
-      Operation.fromJson(await _post('/api/operations', {
-        'nom': nom,
-        'adresse': adresse,
-        'maitreOuvrage': maitreOuvrage,
-        'dateReception': reception == null ? null : jourIso(reception),
-      }));
+      Operation.fromJson(
+        await _post('/api/operations', {
+          'nom': nom,
+          'adresse': adresse,
+          'maitreOuvrage': maitreOuvrage,
+          'dateReception': reception == null ? null : jourIso(reception),
+        }),
+      );
 
   Future<TableauDeBord> tableauDeBord(int operationId) async =>
       TableauDeBord.fromJson(await _get('/api/operations/$operationId/tableau-de-bord'));
@@ -82,29 +84,37 @@ class Api {
 
   Future<void> supprimerReserve(int id) async => _decode(await _client.delete(_uri('/api/reserves/$id')));
 
-  Future<ReserveDetail> transition(int id, ActionReserve action, String? commentaire) async =>
-      ReserveDetail.fromJson(await _post('/api/reserves/$id/transitions', {
-        'action': action.name,
-        'auteur': utilisateurCourant,
-        'commentaire': commentaire,
-      }));
+  Future<ReserveDetail> transition(int id, ActionReserve action, String? commentaire) async => ReserveDetail.fromJson(
+    await _post('/api/reserves/$id/transitions', {
+      'action': action.name,
+      'auteur': utilisateurCourant,
+      'commentaire': commentaire,
+    }),
+  );
 
   Future<void> ajouterPhoto(int reserveId, Uint8List octets, String nom, {bool preuveLevee = false}) async {
     final req = http.MultipartRequest('POST', _uri('/api/reserves/$reserveId/photos'))
       ..fields['preuveLevee'] = '$preuveLevee'
-      ..files.add(http.MultipartFile.fromBytes('fichier', octets,
-          filename: nom, contentType: MediaType('image', nom.toLowerCase().endsWith('.png') ? 'png' : 'jpeg')));
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'fichier',
+          octets,
+          filename: nom,
+          contentType: MediaType('image', nom.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'),
+        ),
+      );
     _decode(await http.Response.fromStream(await _client.send(req)));
   }
 
   Future<List<Pv>> pvs(int operationId) async =>
       (await _get('/api/operations/$operationId/pv') as List).map((p) => Pv.fromJson(p)).toList();
 
-  Future<Pv> creerPv(int operationId, DateTime date, int? lotId, String? observations, int? delai) async =>
-      Pv.fromJson(await _post('/api/operations/$operationId/pv', {
-        'dateReception': jourIso(date),
-        'lotId': lotId,
-        'observations': observations,
-        'delaiLeveeJours': delai,
-      }));
+  Future<Pv> creerPv(int operationId, DateTime date, int? lotId, String? observations, int? delai) async => Pv.fromJson(
+    await _post('/api/operations/$operationId/pv', {
+      'dateReception': jourIso(date),
+      'lotId': lotId,
+      'observations': observations,
+      'delaiLeveeJours': delai,
+    }),
+  );
 }
