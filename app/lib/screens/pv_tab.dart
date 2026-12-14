@@ -22,7 +22,7 @@ class _PvTabState extends State<PvTab> {
     _charger();
   }
 
-  void _charger() => setState(() => _future = Api.instance.pvs(widget.operationId));
+  void _charger() => setState(() { _future = Api.instance.pvs(widget.operationId)); });
 
   @override
   Widget build(BuildContext context) => Scaffold(

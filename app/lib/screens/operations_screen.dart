@@ -20,7 +20,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
     _charger();
   }
 
-  void _charger() => setState(() => _future = Api.instance.operations());
+  void _charger() => setState(() { _future = Api.instance.operations()); });
 
   @override
   Widget build(BuildContext context) => Scaffold(

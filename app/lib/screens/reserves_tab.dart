@@ -30,7 +30,7 @@ class _ReservesTabState extends State<ReservesTab> {
     Api.instance.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
   }
 
-  void _charger() => setState(() => _future = Api.instance.reserves(widget.operationId, f));
+  void _charger() => setState(() { _future = Api.instance.reserves(widget.operationId, f)); });
 
   @override
   Widget build(BuildContext context) => Column(children: [

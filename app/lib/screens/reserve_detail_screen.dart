@@ -22,7 +22,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     _charger();
   }
 
-  void _charger() => setState(() => _future = Api.instance.reserve(widget.reserveId));
+  void _charger() => setState(() { _future = Api.instance.reserve(widget.reserveId)); });
 
   @override
   Widget build(BuildContext context) => Chargement<ReserveDetail>(

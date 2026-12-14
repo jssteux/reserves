@@ -21,7 +21,7 @@ class _TableauDeBordTabState extends State<TableauDeBordTab> {
     _charger();
   }
 
-  void _charger() => setState(() => _future = Api.instance.tableauDeBord(widget.operationId));
+  void _charger() => setState(() { _future = Api.instance.tableauDeBord(widget.operationId)); });
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
