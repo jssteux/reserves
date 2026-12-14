@@ -23,6 +23,23 @@ public class Reserve {
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private Operation operation;
 
+    /** Identifiant stable, généré par le client hors ligne ou par le serveur. */
+    @Column(unique = true, length = 36)
+    private String uuid = java.util.UUID.randomUUID().toString();
+
+    /** Version pour la détection des conflits de synchronisation. */
+    @Version
+    private Long version;
+
+    /** Dernière modification (réserve, statut ou photos), pour la synchronisation incrémentale. */
+    private Instant dateModification = Instant.now();
+
+    @PreUpdate
+    @PrePersist
+    void toucher() {
+        dateModification = Instant.now();
+    }
+
     /** Numéro séquentiel dans l'opération. */
     private int numero;
 

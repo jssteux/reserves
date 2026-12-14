@@ -44,11 +44,12 @@ public final class Dtos {
                              LocalDate echeance, boolean enRetard, Instant dateCreation,
                              Instant dateLevee, Instant dateValidation,
                              List<ActionReserve> actionsPossibles,
-                             Long planId, Double planX, Double planY) {
+                             Long planId, Double planX, Double planY,
+                             String uuid, Long version, Instant dateModification) {
     }
 
     public record PhotoDto(Long id, String nomFichier, String contentType, Instant dateAjout,
-                           boolean preuveLevee, String url) {
+                           boolean preuveLevee, String url, String uuid, String vignetteUrl, String moyenUrl) {
     }
 
     public record HistoriqueDto(Instant date, StatutReserve statutAvant, StatutReserve statutApres,
@@ -60,7 +61,33 @@ public final class Dtos {
 
     public record ReserveInput(@NotBlank String description, @NotNull Long lotId, Long entrepriseId,
                                @Valid LocalisationDto localisation, Gravite gravite, Phase phase,
-                               LocalDate echeance, Long planId, Double planX, Double planY) {
+                               LocalDate echeance, Long planId, Double planX, Double planY, String uuid) {
+    }
+
+    /** Synchronisation : une opération faite hors ligne sur le mobile. */
+    public record OperationSynchroInput(@NotBlank String id, @NotNull TypeOperationSynchro type,
+                                        Long operationId, @NotBlank String reserveUuid,
+                                        Long versionAttendue, boolean forcer,
+                                        @Valid ReserveInput reserve, ActionReserve action,
+                                        String auteur, String commentaire) {
+    }
+
+    public enum TypeOperationSynchro { CREER, MODIFIER, TRANSITION, SUPPRIMER }
+
+    public record SynchroInput(@NotNull @Valid List<OperationSynchroInput> operations) {
+    }
+
+    /** OK : appliquée (ou déjà appliquée). CONFLIT : la réserve a changé sur le serveur. ERREUR : refusée. */
+    public record ResultatSynchro(String id, String statut, String message, ReserveDetailDto reserve) {
+    }
+
+    public record SynchroResultat(List<ResultatSynchro> resultats, Instant dateServeur) {
+    }
+
+    /** Données d'une opération pour le mode hors ligne (complètes, ou modifiées depuis une date). */
+    public record DonneesOperation(Instant dateServeur, OperationDto operation, List<LotDto> lots,
+                                   List<EntrepriseDto> entreprises, List<PlanDto> plans,
+                                   List<ReserveDetailDto> reserves, List<String> reservesSupprimees) {
     }
 
     public record PlanDto(Long id, Long operationId, String nom, String batiment, String niveau,

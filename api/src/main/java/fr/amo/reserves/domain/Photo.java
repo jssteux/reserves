@@ -17,6 +17,9 @@ public class Photo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true, length = 36)
+    private String uuid = java.util.UUID.randomUUID().toString();
+
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     private Reserve reserve;
 
@@ -31,4 +34,14 @@ public class Photo {
     @Basic(fetch = FetchType.LAZY)
     @Column(nullable = false)
     private byte[] contenu;
+
+    /** Vignette (320 px) pour les listes et le téléchargement hors ligne. */
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    private byte[] vignette;
+
+    /** Taille moyenne (1024 px) pour l'affichage et le PV. */
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    private byte[] moyen;
 }

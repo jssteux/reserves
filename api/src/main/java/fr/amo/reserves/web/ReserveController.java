@@ -3,6 +3,7 @@ package fr.amo.reserves.web;
 import fr.amo.reserves.domain.*;
 import fr.amo.reserves.repository.PhotoRepository;
 import fr.amo.reserves.repository.ReserveRepository;
+import fr.amo.reserves.service.ImagesService;
 import fr.amo.reserves.service.NotFoundException;
 import fr.amo.reserves.service.ReserveService;
 import fr.amo.reserves.web.Dtos.*;
@@ -24,8 +25,11 @@ public class ReserveController {
     private final ReserveService service;
     private final ReserveRepository reserves;
     private final PhotoRepository photos;
+    private final ImagesService images;
 
-    public ReserveController(ReserveService service, ReserveRepository reserves, PhotoRepository photos) {
+    public ReserveController(ReserveService service, ReserveRepository reserves, PhotoRepository photos,
+                             ImagesService images) {
+        this.images = images;
         this.service = service;
         this.reserves = reserves;
         this.photos = photos;
@@ -77,7 +81,7 @@ public class ReserveController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReserveDetailDto creer(@PathVariable Long operationId, @Valid @RequestBody ReserveInput in,
                                   @RequestHeader(value = "X-Utilisateur", required = false) String auteur) {
-        return Mapper.detail(service.creer(operationId, in.description(), in.lotId(), in.entrepriseId(),
+        return Mapper.detail(service.creer(in.uuid(), operationId, in.description(), in.lotId(), in.entrepriseId(),
                 localisation(in.localisation()), in.gravite(), in.phase(), in.echeance(), emplacement(in), auteur));
     }
 
@@ -96,7 +100,7 @@ public class ReserveController {
     @DeleteMapping("/reserves/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
-        reserves.delete(service.get(id));
+        service.supprimer(service.get(id));
     }
 
     @PostMapping("/reserves/{id}/transitions")
@@ -107,29 +111,60 @@ public class ReserveController {
     @PostMapping(value = "/reserves/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public PhotoDto ajouterPhoto(@PathVariable Long id, @RequestParam("fichier") MultipartFile fichier,
-                                 @RequestParam(defaultValue = "false") boolean preuveLevee) throws IOException {
+                                 @RequestParam(defaultValue = "false") boolean preuveLevee,
+                                 @RequestParam(required = false) String uuid) throws IOException {
         if (fichier.isEmpty()) {
             throw new IllegalArgumentException("Fichier vide");
         }
+        // Idempotent : un renvoi de la même photo (même uuid) ne crée pas de doublon.
+        if (uuid != null && !uuid.isBlank()) {
+            var existante = photos.findByUuid(uuid);
+            if (existante.isPresent()) {
+                return Mapper.photo(existante.get());
+            }
+        }
         Reserve r = service.get(id);
         Photo p = new Photo();
+        if (uuid != null && !uuid.isBlank()) {
+            p.setUuid(uuid);
+        }
         p.setReserve(r);
         p.setNomFichier(fichier.getOriginalFilename());
         p.setContentType(fichier.getContentType() == null ? MediaType.IMAGE_JPEG_VALUE : fichier.getContentType());
         p.setPreuveLevee(preuveLevee);
         p.setContenu(fichier.getBytes());
+        p.setVignette(images.redimensionner(p.getContenu(), ImagesService.VIGNETTE));
+        p.setMoyen(images.redimensionner(p.getContenu(), ImagesService.MOYEN));
         r.getPhotos().add(p);
+        r.setDateModification(java.time.Instant.now());
         return Mapper.photo(photos.save(p));
     }
 
+    /** Image d'une photo ; taille = vignette, moyen ou original (défaut). */
     @GetMapping("/photos/{id}")
-    @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> photo(@PathVariable Long id) {
+    @Transactional
+    public ResponseEntity<byte[]> photo(@PathVariable Long id, @RequestParam(defaultValue = "original") String taille) {
         Photo p = photos.findById(id).orElseThrow(() -> new NotFoundException("Photo", id));
+        byte[] octets = switch (taille) {
+            case "vignette" -> {
+                if (p.getVignette() == null) {
+                    p.setVignette(images.redimensionner(p.getContenu(), ImagesService.VIGNETTE));
+                }
+                yield p.getVignette();
+            }
+            case "moyen" -> {
+                if (p.getMoyen() == null) {
+                    p.setMoyen(images.redimensionner(p.getContenu(), ImagesService.MOYEN));
+                }
+                yield p.getMoyen();
+            }
+            default -> null;
+        };
+        boolean redimensionnee = octets != null;
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(p.getContentType()))
+                .contentType(redimensionnee ? MediaType.IMAGE_JPEG : MediaType.parseMediaType(p.getContentType()))
                 .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(30)))
-                .body(p.getContenu());
+                .body(redimensionnee ? octets : p.getContenu());
     }
 
     @DeleteMapping("/photos/{id}")
@@ -137,6 +172,7 @@ public class ReserveController {
     public void supprimerPhoto(@PathVariable Long id) {
         Photo p = photos.findById(id).orElseThrow(() -> new NotFoundException("Photo", id));
         p.getReserve().getPhotos().remove(p);
+        p.getReserve().setDateModification(java.time.Instant.now());
     }
 
     private static ReserveService.Emplacement emplacement(ReserveInput in) {

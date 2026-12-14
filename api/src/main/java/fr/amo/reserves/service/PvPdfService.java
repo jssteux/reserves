@@ -165,7 +165,7 @@ public class PvPdfService {
             }
             r.getPhotos().stream()
                     .sorted(Comparator.comparing(Photo::isPreuveLevee).thenComparing(Photo::getDateAjout))
-                    .forEach(ph -> vignettes.add(vignette(ph.getContenu(),
+                    .forEach(ph -> vignettes.add(vignette(ph.getMoyen() != null ? ph.getMoyen() : ph.getContenu(),
                             (ph.isPreuveLevee() ? "Levée du " : "Constat du ") + JJ_MM.format(ph.getDateAjout()))));
             vignettes.forEach(bloc::addCell);
             int reste = vignettes.size() % COLONNES;

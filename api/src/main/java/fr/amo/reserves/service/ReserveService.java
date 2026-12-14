@@ -16,10 +16,13 @@ public class ReserveService {
     private final EntrepriseRepository entreprises;
     private final ReserveRepository reserves;
     private final PlanRepository plans;
+    private final SuppressionRepository suppressions;
 
     public ReserveService(OperationRepository operations, LotRepository lots,
-                          EntrepriseRepository entreprises, ReserveRepository reserves, PlanRepository plans) {
+                          EntrepriseRepository entreprises, ReserveRepository reserves, PlanRepository plans,
+                          SuppressionRepository suppressions) {
         this.plans = plans;
+        this.suppressions = suppressions;
         this.operations = operations;
         this.lots = lots;
         this.entreprises = entreprises;
@@ -33,10 +36,20 @@ public class ReserveService {
     public Reserve creer(Long operationId, String description, Long lotId, Long entrepriseId,
                          Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance,
                          Emplacement emplacement, String auteur) {
+        return creer(null, operationId, description, lotId, entrepriseId, localisation, gravite, phase, echeance,
+                emplacement, auteur);
+    }
+
+    public Reserve creer(String uuid, Long operationId, String description, Long lotId, Long entrepriseId,
+                         Localisation localisation, Gravite gravite, Phase phase, LocalDate echeance,
+                         Emplacement emplacement, String auteur) {
         Operation operation = operations.findById(operationId)
                 .orElseThrow(() -> new NotFoundException("Opération", operationId));
         Reserve r = new Reserve();
         r.setOperation(operation);
+        if (uuid != null && !uuid.isBlank()) {
+            r.setUuid(uuid);
+        }
         r.setNumero(reserves.maxNumero(operationId) + 1);
         appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance, emplacement);
         HistoriqueReserve h = new HistoriqueReserve();
@@ -45,7 +58,9 @@ public class ReserveService {
         h.setAuteur(auteur);
         h.setCommentaire("Création de la réserve");
         r.getHistorique().add(h);
-        return reserves.save(r);
+        Reserve sauvee = reserves.save(r);
+        reserves.flush();
+        return sauvee;
     }
 
     public Reserve modifier(Long id, String description, Long lotId, Long entrepriseId,
@@ -53,6 +68,7 @@ public class ReserveService {
                             Emplacement emplacement) {
         Reserve r = get(id);
         appliquer(r, description, lotId, entrepriseId, localisation, gravite, phase, echeance, emplacement);
+        reserves.flush();
         return r;
     }
 
@@ -128,6 +144,16 @@ public class ReserveService {
         h.setAuteur(auteur);
         h.setCommentaire(commentaire);
         r.getHistorique().add(h);
+        reserves.flush();
         return r;
+    }
+
+    /** Supprime la réserve et garde une trace pour les clients hors ligne. */
+    public void supprimer(Reserve r) {
+        Suppression s = new Suppression();
+        s.setOperationId(r.getOperation().getId());
+        s.setReserveUuid(r.getUuid());
+        suppressions.save(s);
+        reserves.delete(r);
     }
 }
