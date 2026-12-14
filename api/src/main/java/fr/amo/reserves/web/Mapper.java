@@ -50,7 +50,7 @@ final class Mapper {
 
     static ReserveDto reserve(Reserve r) {
         Entreprise e = r.getEntreprise();
-        return new ReserveDto(r.getId(), r.getNumero(), r.getDescription(),
+        return new ReserveDto(r.getId(), r.getOperation().getId(), r.getNumero(), r.getDescription(),
                 r.getLot().getId(), libelleLot(r.getLot()),
                 e == null ? null : e.getId(), e == null ? null : e.getRaisonSociale(),
                 localisation(r.getLocalisation()), r.getGravite(), r.getPhase(), r.getStatut(),

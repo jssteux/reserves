@@ -1,0 +1,17 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # material.dart reste la référence tant que material_ui n'est pas stabilisé.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+
+linter:
+  rules:
+    # Les enums reprennent les valeurs de l'API Java.
+    constant_identifier_names: false
+    use_null_aware_elements: false

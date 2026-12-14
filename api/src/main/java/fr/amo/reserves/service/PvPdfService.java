@@ -64,7 +64,7 @@ public class PvPdfService {
         }
 
         if (pv.isAvecReserves()) {
-            PdfPTable table = new PdfPTable(new float[]{4, 22, 34, 18, 8, 8, 6});
+            PdfPTable table = new PdfPTable(new float[]{4, 20, 32, 18, 8, 8, 10});
             table.setWidthPercentage(100);
             table.setSpacingBefore(10);
             for (String h : new String[]{"N°", "Localisation", "Description", "Lot / Entreprise", "Gravité", "Échéance", "Statut"}) {
@@ -79,9 +79,15 @@ public class PvPdfService {
                 table.addCell(cellule(r.getDescription()));
                 table.addCell(cellule(r.getLot().getNom()
                         + (r.getEntreprise() == null ? "" : "\n" + r.getEntreprise().getRaisonSociale())));
-                table.addCell(cellule(r.getGravite().name()));
+                table.addCell(cellule(r.getGravite().name().charAt(0) + r.getGravite().name().substring(1).toLowerCase()));
                 table.addCell(cellule(r.getEcheance() == null ? "" : r.getEcheance().format(JJ_MM_AAAA)));
-                table.addCell(cellule(r.getStatut().name()));
+                table.addCell(cellule(switch (r.getStatut()) {
+                    case OUVERTE -> "Ouverte";
+                    case EN_COURS -> "En cours";
+                    case LEVEE -> "Levée, à valider";
+                    case VALIDEE -> "Validée";
+                    case REFUSEE -> "Levée refusée";
+                }));
             }
             doc.add(table);
         }

@@ -38,7 +38,7 @@ public final class Dtos {
     public record LocalisationDto(String batiment, String niveau, String local, String piece, String libelle) {
     }
 
-    public record ReserveDto(Long id, int numero, String description,
+    public record ReserveDto(Long id, Long operationId, int numero, String description,
                              Long lotId, String lotLibelle, Long entrepriseId, String entrepriseNom,
                              LocalisationDto localisation, Gravite gravite, Phase phase, StatutReserve statut,
                              LocalDate echeance, boolean enRetard, Instant dateCreation,

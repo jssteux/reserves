@@ -1,0 +1,85 @@
+# Réserves AMO : prototype
+
+Application de gestion des réserves pour l'assistance à maîtrise d'ouvrage :
+saisie des réserves sur le terrain (OPR, réception, GPA), suivi de leur levée
+par les entreprises, validation par l'AMO et édition du PV de réception.
+
+![Captures](docs/captures.png)
+
+| Dossier | Contenu |
+|---|---|
+| `api/` | API REST Java 21 / Spring Boot 3.5, base H2, PDF avec OpenPDF |
+| `app/` | Application Flutter (Android, iOS, Web) |
+
+## Lancer l'API
+
+```bash
+cd api
+mvn spring-boot:run
+```
+
+L'API écoute sur `http://localhost:8080`. Au premier démarrage, un jeu de démo est créé
+(2 opérations, 5 entreprises, 11 réserves dans différents statuts). La base est un fichier
+H2 dans `api/data/` ; supprimer ce dossier pour repartir de zéro. Console H2 :
+`http://localhost:8080/h2-console` (URL JDBC `jdbc:h2:file:./data/reserves`, utilisateur `sa`).
+
+Tests : `mvn test`.
+
+## Lancer l'application Flutter
+
+```bash
+cd app
+flutter pub get
+flutter run -d chrome                                          # Web
+flutter run --dart-define=API_URL=http://10.0.2.2:8080         # émulateur Android
+flutter run --dart-define=API_URL=http://<IP-du-poste>:8080    # téléphone sur le même Wi-Fi
+```
+
+Sur Android, l'API étant en HTTP, ajoutez `android:usesCleartextTraffic="true"` sur la balise
+`<application>` du `AndroidManifest.xml` pour les essais. Sur iOS, ajoutez les clés
+`NSCameraUsageDescription` et `NSPhotoLibraryUsageDescription` dans `Info.plist` pour la prise de photo.
+
+## Écrans
+
+1. **Mes opérations** : avancement et compteurs (non soldées, en retard, à valider).
+2. **Tableau de bord** d'une opération : synthèse, dates de réception et de fin de GPA, avancement par lot et par entreprise. Chaque ligne ouvre la liste filtrée.
+3. **Réserves** : recherche plein texte, filtres rapides et filtres détaillés (lot, entreprise, statut, phase, retard).
+4. **Nouvelle réserve** : photo ou galerie en premier, description, localisation (bâtiment, niveau, logement, pièce), lot et entreprise (titulaire du lot par défaut), gravité, phase, échéance.
+5. **Fiche réserve** : photos, actions du workflow, historique horodaté.
+6. **PV** : établissement d'un PV de réception (tous lots ou un lot) et ouverture du PDF.
+
+## Workflow d'une réserve
+
+```
+OUVERTE ──prendre en charge──> EN_COURS ──déclarer levée──> LEVEE ──valider──> VALIDEE
+   │                                                       │                  │
+   └──────────────déclarer levée───────────────────────────┘ refuser (motif)  rouvrir
+                                                            v
+                                                         REFUSEE ──> EN_COURS / LEVEE
+```
+
+Une réserve est **en retard** si son échéance est passée et qu'elle n'est pas validée.
+Un **PV de réception** reprend toutes les réserves non soldées des phases OPR et réception.
+
+## API
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET/POST | `/api/operations` | Liste avec compteurs / création |
+| GET/PUT | `/api/operations/{id}` | Détail / modification |
+| GET | `/api/operations/{id}/tableau-de-bord` | Avancement par lot et par entreprise |
+| GET/POST | `/api/operations/{id}/lots` | Lots de l'opération |
+| GET/POST | `/api/entreprises` | Entreprises |
+| GET | `/api/operations/{id}/reserves?lotId=&entrepriseId=&statut=&phase=&enRetard=&nonSoldees=&q=` | Liste filtrée |
+| POST | `/api/operations/{id}/reserves` | Création |
+| GET/PUT/DELETE | `/api/reserves/{id}` | Fiche (photos, historique) |
+| POST | `/api/reserves/{id}/transitions` | `{action: DEMARRER\|LEVER\|VALIDER\|REFUSER\|ROUVRIR, auteur, commentaire}` |
+| POST | `/api/reserves/{id}/photos` | Multipart `fichier`, `preuveLevee` |
+| GET/DELETE | `/api/photos/{id}` | Image |
+| GET/POST | `/api/operations/{id}/pv` | PV de réception |
+| GET | `/api/pv/{id}/pdf` | PDF du PV |
+
+## Limites du prototype
+
+Pas d'authentification ni de rôles (l'auteur des actions est « AMO »), pas de mode hors ligne,
+photos stockées en base, pas de plans ni de notifications aux entreprises.
