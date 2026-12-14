@@ -397,6 +397,13 @@ class Synchro extends ChangeNotifier {
     planifier();
   }
 
+  /// Refus : on renvoie la même saisie (par exemple après une correction du serveur).
+  Future<void> reessayer(int ordre) async {
+    await db.update('envois', {'etat': 'ATTENTE', 'message': null}, where: 'ordre = ?', whereArgs: [ordre]);
+    await compter();
+    await synchroniser();
+  }
+
   /// Conflit : on renvoie la version de l'appareil, qui remplace celle du serveur.
   Future<void> garderMaVersion(int ordre) async {
     await db.update(

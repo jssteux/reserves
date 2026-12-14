@@ -27,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class SynchroTest {
+    @org.springframework.beans.factory.annotation.Autowired
+    fr.amo.reserves.repository.OperationSynchroRepository traitees;
+
     @Autowired
     MockMvc mvc;
     @Autowired
@@ -143,13 +146,14 @@ class SynchroTest {
     }
 
     @Test
-    void uneReserveCiteeDansUnPvNePeutPasEtreSupprimee() throws Exception {
+    void uneReserveCiteeDansUnPvPeutEtreSupprimeeEtEnEstRetiree() throws Exception {
         String t0 = donnees(1, null).get("dateServeur").asText();
         JsonNode pv = body(mvc.perform(post("/api/operations/{id}/pv", 1).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"dateReception\":\"2026-12-14\"}")).andExpect(status().isCreated()));
-        assertThat(pv.get("nbReserves").asInt()).isGreaterThan(0);
+        int avant = pv.get("nbReserves").asInt();
+        assertThat(avant).isGreaterThan(0);
 
-        // Le mobile apprend que les réserves du PV ne sont plus supprimables
+        // Le mobile apprend quelles réserves figurent dans le PV
         JsonNode citee = null;
         for (JsonNode d : donnees(1, t0).get("reserves")) {
             if (!d.get("reserve").get("datePv").isNull()) {
@@ -158,13 +162,24 @@ class SynchroTest {
         }
         assertThat(citee).isNotNull();
 
-        mvc.perform(delete("/api/reserves/{id}", citee.get("id").asLong()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("figure dans le PV de réception du")));
-        JsonNode r = synchro(Map.of("id", UUID.randomUUID().toString(), "type", "SUPPRIMER",
+        // Un refus mémorisé par une version précédente ne bloque pas le renvoi de la même opération
+        String idOp = UUID.randomUUID().toString();
+        fr.amo.reserves.domain.OperationSynchro refus = new fr.amo.reserves.domain.OperationSynchro();
+        refus.setId(idOp);
+        refus.setStatut("ERREUR");
+        refus.setMessage("Referential integrity constraint violation");
+        refus.setReserveUuid(citee.get("uuid").asText());
+        traitees.save(refus);
+        JsonNode r = synchro(Map.of("id", idOp, "type", "SUPPRIMER",
                 "reserveUuid", citee.get("uuid").asText(), "forcer", true)).get(0);
-        assertThat(r.get("statut").asText()).isEqualTo("ERREUR");
-        assertThat(r.get("message").asText()).contains("ne peut pas être supprimée").doesNotContain("SQL");
-        assertThat(r.get("reserve").get("reserve").get("uuid").asText()).isEqualTo(citee.get("uuid").asText());
+        assertThat(r.get("statut").asText()).isEqualTo("OK");
+
+        JsonNode pvs = body(mvc.perform(get("/api/operations/{id}/pv", 1)));
+        for (JsonNode p : pvs) {
+            if (p.get("id").asLong() == pv.get("id").asLong()) {
+                assertThat(p.get("nbReserves").asInt()).isEqualTo(avant - 1);
+            }
+        }
+        mvc.perform(get(pv.get("pdfUrl").asText())).andExpect(status().isOk());
     }
 }

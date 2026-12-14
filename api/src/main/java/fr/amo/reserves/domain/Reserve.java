@@ -76,7 +76,7 @@ public class Reserve {
     private Instant dateLevee;
     private Instant dateValidation;
 
-    /** PV de réception qui citent la réserve : elle ne peut plus être supprimée. */
+    /** PV de réception qui citent la réserve. */
     @ManyToMany(mappedBy = "reserves")
     @OrderBy("dateReception ASC")
     private List<PvReception> pvs = new ArrayList<>();

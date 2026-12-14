@@ -303,25 +303,16 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
   }
 
   Future<void> _supprimer(Reserve r) async {
-    if (r.datePv != null) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Suppression impossible'),
-          content: Text(
-            'Cette réserve figure dans le PV de réception du ${formatJour(r.datePv)} : '
-            'elle ne peut pas être supprimée. Pour la solder, levez-la puis validez-la.',
-          ),
-          actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-        ),
-      );
-      return;
-    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Supprimer la réserve ?'),
-        content: const Text('Cette action est définitive.'),
+        content: Text(
+          r.datePv == null
+              ? 'Cette action est définitive.'
+              : 'Cette réserve figure dans le PV de réception du ${formatJour(r.datePv)} : '
+                    'elle en sera retirée. Cette action est définitive.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),

@@ -192,6 +192,8 @@ class _SynchroScreenState extends State<SynchroScreen> {
               ),
               if (e.etat == 'CONFLIT')
                 FilledButton(onPressed: () => s.garderMaVersion(e.ordre), child: const Text('Garder ma version')),
+              if (e.etat != 'CONFLIT')
+                FilledButton(onPressed: () => s.reessayer(e.ordre), child: const Text('Réessayer')),
             ],
           ),
         ],

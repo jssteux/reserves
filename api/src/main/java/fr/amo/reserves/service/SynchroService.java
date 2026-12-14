@@ -41,7 +41,8 @@ public class SynchroService {
 
     public ResultatSynchro appliquer(OperationSynchroInput op) {
         var dejaTraitee = traitees.findById(op.id());
-        if (dejaTraitee.isPresent()) {
+        // Seuls les succès sont mémorisés : une opération refusée (transaction annulée) peut être renvoyée.
+        if (dejaTraitee.isPresent() && OK.equals(dejaTraitee.get().getStatut())) {
             return new ResultatSynchro(op.id(), dejaTraitee.get().getStatut(), dejaTraitee.get().getMessage(),
                     etatActuel(op.reserveUuid()));
         }
@@ -51,7 +52,7 @@ public class SynchroService {
         } catch (RuntimeException e) {
             resultat = new ResultatSynchro(op.id(), ERREUR, e.getMessage(), etatActuel(op.reserveUuid()));
         }
-        if (!CONFLIT.equals(Objects.requireNonNull(resultat).statut())) {
+        if (OK.equals(Objects.requireNonNull(resultat).statut())) {
             memoriser(op, resultat);
         }
         return resultat;
