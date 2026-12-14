@@ -116,5 +116,5 @@ Un **PV de réception** reprend toutes les réserves non soldées des phases OPR
 
 ## Limites du prototype
 
-Pas d'authentification ni de rôles, synchronisation en arrière-plan uniquement quand l'application est ouverte (pas de tâche système), photos stockées en base plutôt que dans un stockage objet (MinIO/S3) (l'auteur des actions est « AMO »),
-photos stockées en base, plans au format image uniquement (pas de PDF ni de DWG), pas de notifications aux entreprises.
+Pas d'authentification ni de rôles (l'auteur des actions est « AMO »), synchronisation hors ligne uniquement quand
+l'application est ouverte (pas de tâche système en arrière-plan), photos stockées en base plutôt que dans un stockage objet (MinIO/S3), plans au format image uniquement (pas de PDF ni de DWG), pas de notifications aux entreprises.
