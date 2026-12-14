@@ -35,9 +35,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080         # émulateur Andr
 flutter run --dart-define=API_URL=http://<IP-du-poste>:8080    # téléphone sur le même Wi-Fi
 ```
 
-Sur Android, l'API étant en HTTP, ajoutez `android:usesCleartextTraffic="true"` sur la balise
-`<application>` du `AndroidManifest.xml` pour les essais. Sur iOS, ajoutez les clés
-`NSCameraUsageDescription` et `NSPhotoLibraryUsageDescription` dans `Info.plist` pour la prise de photo.
+Les manifestes Android et iOS autorisent déjà l'HTTP en clair et l'accès à l'appareil photo, pour les essais uniquement.
 
 ## Écrans
 
