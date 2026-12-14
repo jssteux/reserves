@@ -45,7 +45,12 @@ public class PvReception {
         return avecPhotos == null || avecPhotos;
     }
 
+    // Noms explicites : sans eux, le côté inverse (Reserve.pvs) renommerait la colonne en « pvs_id »
+    // et les bases existantes ne seraient plus lisibles.
     @ManyToMany
+    @JoinTable(name = "pv_reception_reserves",
+            joinColumns = @JoinColumn(name = "pv_reception_id"),
+            inverseJoinColumns = @JoinColumn(name = "reserves_id"))
     @OrderBy("numero ASC")
     private List<Reserve> reserves = new ArrayList<>();
 
