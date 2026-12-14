@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
+import '../images.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'plan_screen.dart';
@@ -24,7 +25,7 @@ class _PlansTabState extends State<PlansTab> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.plans(widget.operationId);
+    _future = depot.plans(widget.operationId);
   });
 
   @override
@@ -72,7 +73,7 @@ class _PlansTabState extends State<PlansTab> {
           Expanded(
             child: ColoredBox(
               color: Colors.grey.shade100,
-              child: Image.network(Api.instance.url(p.imageUrl), fit: BoxFit.contain),
+              child: Image(image: imagePlan(p), fit: BoxFit.contain),
             ),
           ),
           ListTile(
@@ -123,7 +124,7 @@ class _PlansTabState extends State<PlansTab> {
     );
     if (ok != true) return;
     try {
-      await Api.instance.importerPlan(
+      await depot.importerPlan(
         widget.operationId,
         await x.readAsBytes(),
         x.name,

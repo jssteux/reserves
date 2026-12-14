@@ -5,3 +5,7 @@ const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost
 
 /// Nom affiché dans l'historique des réserves (pas d'authentification dans le prototype).
 const utilisateurCourant = 'AMO';
+
+/// Mode des données : « auto » (hors ligne sur mobile, en ligne sur le Web) ou « enligne » pour forcer l'API.
+///   flutter run --dart-define=MODE=enligne
+const modeDonnees = String.fromEnvironment('MODE', defaultValue: 'auto');

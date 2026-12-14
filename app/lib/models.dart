@@ -65,6 +65,9 @@ class Operation {
   final DateTime? dateReception, finGpa;
   final Compteurs compteurs;
 
+  /// Disponible hors ligne sur cet appareil.
+  final bool telechargee;
+
   Operation.fromJson(Map<String, dynamic> j)
     : id = j['id'],
       nom = j['nom'],
@@ -72,7 +75,8 @@ class Operation {
       maitreOuvrage = j['maitreOuvrage'],
       dateReception = _date(j['dateReception']),
       finGpa = _date(j['finGpa']),
-      compteurs = Compteurs.fromJson(j['compteurs']);
+      compteurs = Compteurs.fromJson(j['compteurs']),
+      telechargee = j['_telechargee'] ?? false;
 }
 
 class Entreprise {
@@ -137,6 +141,15 @@ class Reserve {
 
   bool get estPlacee => planId != null && planX != null && planY != null;
 
+  final String? uuid;
+  final int? version;
+
+  /// Modifications faites sur l'appareil et pas encore envoyées au serveur.
+  final bool enAttente;
+
+  /// Numéro affiché : attribué par le serveur à la synchronisation.
+  String get numeroAffiche => numero > 0 ? '$numero' : 'Nouv.';
+
   Reserve.fromJson(Map<String, dynamic> j)
     : id = j['id'],
       operationId = j['operationId'],
@@ -158,7 +171,10 @@ class Reserve {
       actionsPossibles = (j['actionsPossibles'] as List).map((a) => _enum(ActionReserve.values, a)).toList(),
       planId = j['planId'],
       planX = (j['planX'] as num?)?.toDouble(),
-      planY = (j['planY'] as num?)?.toDouble();
+      planY = (j['planY'] as num?)?.toDouble(),
+      uuid = j['uuid'],
+      version = j['version'],
+      enAttente = j['_enAttente'] ?? false;
 }
 
 class Plan {
@@ -168,6 +184,9 @@ class Plan {
   final int largeur, hauteur;
   final String imageUrl;
   final int nbReserves, nbNonSoldees;
+
+  /// Image du plan enregistrée sur l'appareil (mode hors ligne).
+  final String? cheminLocal;
 
   Plan.fromJson(Map<String, dynamic> j)
     : id = j['id'],
@@ -179,7 +198,8 @@ class Plan {
       hauteur = j['hauteur'],
       imageUrl = j['imageUrl'],
       nbReserves = j['nbReserves'],
-      nbNonSoldees = j['nbNonSoldees'];
+      nbNonSoldees = j['nbNonSoldees'],
+      cheminLocal = j['_cheminLocal'];
 
   double get ratio => hauteur == 0 ? 1 : largeur / hauteur;
 
@@ -187,15 +207,28 @@ class Plan {
 }
 
 class Photo {
-  final int id;
-  final String url;
+  /// Null tant que la photo prise hors ligne n'est pas envoyée.
+  final int? id;
+  final String? uuid;
+  final String? url, vignetteUrl, moyenUrl;
   final bool preuveLevee;
   final DateTime? dateAjout;
+
+  /// Fichiers sur l'appareil (mode hors ligne) : original pas encore envoyé, et vignette téléchargée.
+  final String? cheminLocal, cheminVignette;
+
   Photo.fromJson(Map<String, dynamic> j)
     : id = j['id'],
+      uuid = j['uuid'],
       url = j['url'],
-      preuveLevee = j['preuveLevee'],
-      dateAjout = _date(j['dateAjout']);
+      vignetteUrl = j['vignetteUrl'],
+      moyenUrl = j['moyenUrl'],
+      preuveLevee = j['preuveLevee'] ?? false,
+      dateAjout = _date(j['dateAjout']),
+      cheminLocal = j['_cheminLocal'],
+      cheminVignette = j['_cheminVignette'];
+
+  bool get enAttenteEnvoi => id == null;
 }
 
 class Historique {
@@ -221,6 +254,7 @@ class ReserveDetail {
 }
 
 class ReserveInput {
+  final String? uuid;
   final String description;
   final int lotId;
   final int? entrepriseId;
@@ -231,6 +265,7 @@ class ReserveInput {
   final int? planId;
   final double? planX, planY;
   ReserveInput({
+    this.uuid,
     this.planId,
     this.planX,
     this.planY,
@@ -253,6 +288,7 @@ class ReserveInput {
     'planId': planId,
     'planX': planX,
     'planY': planY,
+    if (uuid != null) 'uuid': uuid,
   };
 }
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'api.dart';
+import 'images.dart';
 import 'models.dart';
 import 'widgets.dart';
 
@@ -71,8 +71,8 @@ class _PlanAvecEpinglesState extends State<PlanAvecEpingles> {
                       : (d) => widget.onTapPlan!(
                           Offset((d.localPosition.dx / w).clamp(0, 1), (d.localPosition.dy / h).clamp(0, 1)),
                         ),
-                  child: Image.network(
-                    Api.instance.url(widget.plan.imageUrl),
+                  child: Image(
+                    image: imagePlan(widget.plan),
                     fit: BoxFit.fill,
                     errorBuilder: (_, e, _) => const Center(child: Icon(Icons.broken_image, size: 48)),
                   ),
@@ -83,7 +83,7 @@ class _PlanAvecEpinglesState extends State<PlanAvecEpingles> {
                   r.planX! * w,
                   r.planY! * h,
                   couleurStatut(r.statut),
-                  '${r.numero}',
+                  r.numero > 0 ? '${r.numero}' : '•',
                   miseEnAvant: r.id == widget.reserveMiseEnAvant,
                   onTap: widget.onTapReserve == null ? null : () => widget.onTapReserve!(r),
                 ),

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
 import '../models.dart';
 import '../plan_view.dart';
 import '../widgets.dart';
@@ -58,15 +58,15 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
   @override
   void initState() {
     super.initState();
-    Api.instance.lots(widget.operationId).then((l) => mounted ? setState(() => _lots = l) : null);
-    Api.instance.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
-    Api.instance.plans(widget.operationId).then((p) => mounted ? setState(() => _plans = p) : null);
+    depot.lots(widget.operationId).then((l) => mounted ? setState(() => _lots = l) : null);
+    depot.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
+    depot.plans(widget.operationId).then((p) => mounted ? setState(() => _plans = p) : null);
   }
 
   Plan? get _plan => _plans.where((p) => p.id == _planId).firstOrNull ?? widget.planInitial;
 
   Future<void> _placerSurPlan(Plan plan) async {
-    final autres = await Api.instance.reserves(widget.operationId, FiltresReserves()..planId = plan.id);
+    final autres = await depot.reserves(widget.operationId, FiltresReserves()..planId = plan.id);
     if (!mounted) return;
     final pos = await Navigator.push<Offset>(
       context,
@@ -178,10 +178,10 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
     );
     try {
       final r = _edition
-          ? await Api.instance.modifierReserve(widget.reserve!.id, input)
-          : await Api.instance.creerReserve(widget.operationId, input);
+          ? await depot.modifierReserve(widget.reserve!.id, input)
+          : await depot.creerReserve(widget.operationId, input);
       for (final (octets, nom) in _photos) {
-        await Api.instance.ajouterPhoto(r.reserve.id, octets, nom);
+        await depot.ajouterPhoto(r.reserve.id, octets, nom);
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -195,7 +195,7 @@ class _ReserveFormScreenState extends State<ReserveFormScreen> {
   Widget build(BuildContext context) {
     final lot = _lots.where((l) => l.id == _lotId).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(_edition ? 'Réserve n°${widget.reserve!.numero}' : 'Nouvelle réserve')),
+      appBar: AppBar(title: Text(_edition ? 'Réserve n°${widget.reserve!.numeroAffiche}' : 'Nouvelle réserve')),
       body: Form(
         key: _form,
         child: ListView(

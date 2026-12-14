@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'reserve_detail_screen.dart';
@@ -26,12 +26,12 @@ class _ReservesTabState extends State<ReservesTab> {
   void initState() {
     super.initState();
     _charger();
-    Api.instance.lots(widget.operationId).then((l) => mounted ? setState(() => _lots = l) : null);
-    Api.instance.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
+    depot.lots(widget.operationId).then((l) => mounted ? setState(() => _lots = l) : null);
+    depot.entreprises().then((e) => mounted ? setState(() => _entreprises = e) : null);
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.reserves(widget.operationId, f);
+    _future = depot.reserves(widget.operationId, f);
   });
 
   @override
@@ -145,7 +145,7 @@ class _ReservesTabState extends State<ReservesTab> {
     leading: CircleAvatar(
       backgroundColor: couleurStatut(r.statut).withValues(alpha: 0.15),
       child: Text(
-        '${r.numero}',
+        r.numeroAffiche,
         style: TextStyle(color: couleurStatut(r.statut), fontWeight: FontWeight.bold),
       ),
     ),
@@ -167,6 +167,7 @@ class _ReservesTabState extends State<ReservesTab> {
             Pastille(r.gravite.libelle, couleurGravite(r.gravite)),
             Pastille(r.phase.libelle, Colors.blueGrey),
             if (r.enRetard) const RetardPastille(),
+            if (r.enAttente) Pastille('À synchroniser', Colors.blueGrey, icone: Icons.cloud_upload_outlined),
           ],
         ),
       ],

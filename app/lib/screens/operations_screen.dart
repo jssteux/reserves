@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
+import '../donnees/depot_local.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'operation_screen.dart';
+import 'synchro_screen.dart';
 
 class OperationsScreen extends StatefulWidget {
   const OperationsScreen({super.key});
@@ -21,12 +23,12 @@ class _OperationsScreenState extends State<OperationsScreen> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.operations();
+    _future = depot.operations();
   });
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mes opérations')),
+    appBar: AppBar(title: const Text('Mes opérations'), actions: const [IndicateurSynchro()]),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _nouvelleOperation,
       icon: const Icon(Icons.add),
@@ -53,6 +55,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
+          if (!await _disponible(op) || !mounted) return;
           await Navigator.push(context, MaterialPageRoute(builder: (_) => OperationScreen(operation: op)));
           _charger();
         },
@@ -61,7 +64,12 @@ class _OperationsScreenState extends State<OperationsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(op.nom, style: Theme.of(context).textTheme.titleMedium),
+              Row(
+                children: [
+                  Expanded(child: Text(op.nom, style: Theme.of(context).textTheme.titleMedium)),
+                  if (op.telechargee) Pastille('Hors ligne', Colors.teal.shade700, icone: Icons.offline_pin),
+                ],
+              ),
               if (op.maitreOuvrage != null) Text(op.maitreOuvrage!, style: Theme.of(context).textTheme.bodySmall),
               if (op.adresse != null) Text(op.adresse!, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 8),
@@ -94,6 +102,34 @@ class _OperationsScreenState extends State<OperationsScreen> {
         ),
       ),
     );
+  }
+
+  /// Sur mobile, une opération est téléchargée avant d'être ouverte, pour pouvoir y travailler sans réseau.
+  Future<bool> _disponible(Operation op) async {
+    final d = depot;
+    if (d is! DepotLocal || op.telechargee) return true;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 16),
+            Expanded(child: Text('Téléchargement de l\'opération pour le travail hors ligne…')),
+          ],
+        ),
+      ),
+    );
+    try {
+      await d.telecharger(op.id);
+      return true;
+    } catch (e) {
+      if (mounted) afficherErreur(context, 'Téléchargement impossible : $e');
+      return false;
+    } finally {
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+    }
   }
 
   Future<void> _nouvelleOperation() async {
@@ -146,7 +182,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
     );
     if (ok != true || nom.text.trim().isEmpty) return;
     try {
-      await Api.instance.creerOperation(nom.text.trim(), adresse.text.trim(), mo.text.trim(), reception);
+      await depot.creerOperation(nom.text.trim(), adresse.text.trim(), mo.text.trim(), reception);
       _charger();
     } catch (e) {
       if (mounted) afficherErreur(context, e);

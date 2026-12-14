@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
 import '../models.dart';
 import '../plan_view.dart';
 import '../widgets.dart';
@@ -27,7 +27,7 @@ class _PlanScreenState extends State<PlanScreen> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.reserves(
+    _future = depot.reserves(
       widget.plan.operationId,
       FiltresReserves()
         ..planId = widget.plan.id
@@ -114,7 +114,7 @@ class _PlanScreenState extends State<PlanScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Réserve n°${r.numero}', style: Theme.of(ctx).textTheme.titleMedium),
+              Text('Réserve n°${r.numeroAffiche}', style: Theme.of(ctx).textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(r.description),
               const SizedBox(height: 8),
@@ -164,7 +164,7 @@ class _PlanScreenState extends State<PlanScreen> {
     );
     if (ok != true) return;
     try {
-      await Api.instance.supprimerPlan(widget.plan.id);
+      await depot.supprimerPlan(widget.plan.id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) afficherErreur(context, e);

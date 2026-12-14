@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
+import '../images.dart';
 import '../models.dart';
 import '../plan_view.dart';
 import '../widgets.dart';
@@ -26,11 +27,9 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.reserve(widget.reserveId).then((d) async {
+    _future = depot.reserve(widget.reserveId).then((d) async {
       final r = d.reserve;
-      final plan = r.estPlacee
-          ? (await Api.instance.plans(r.operationId)).where((p) => p.id == r.planId).firstOrNull
-          : null;
+      final plan = r.estPlacee ? (await depot.plans(r.operationId)).where((p) => p.id == r.planId).firstOrNull : null;
       if (mounted) setState(() => _plan = plan);
       return d;
     });
@@ -44,7 +43,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
       final r = d.reserve;
       return Scaffold(
         appBar: AppBar(
-          title: Text('Réserve n°${r.numero}'),
+          title: Text('Réserve n°${r.numeroAffiche}'),
           actions: [
             IconButton(icon: const Icon(Icons.edit), tooltip: 'Modifier', onPressed: () => _modifier(r)),
             PopupMenuButton<String>(
@@ -72,6 +71,8 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
                           Pastille(r.gravite.libelle, couleurGravite(r.gravite)),
                           Pastille(r.phase.libelle, Colors.blueGrey),
                           if (r.enRetard) const RetardPastille(),
+                          if (r.enAttente)
+                            Pastille('À synchroniser', Colors.blueGrey, icone: Icons.cloud_upload_outlined),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -149,13 +150,14 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
                               children: [
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    Api.instance.url(p.url),
-                                    width: 120,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  ),
+                                  child: PhotoImage(p, vignette: true, width: 120, height: 120, fit: BoxFit.cover),
                                 ),
+                                if (p.enAttenteEnvoi)
+                                  const Positioned(
+                                    right: 4,
+                                    top: 4,
+                                    child: Icon(Icons.cloud_upload, size: 18, color: Colors.white),
+                                  ),
                                 if (p.preuveLevee)
                                   const Positioned(
                                     left: 4,
@@ -241,7 +243,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
       commentaire = ctrl.text.trim();
     }
     try {
-      await Api.instance.transition(r.id, a, commentaire);
+      await depot.transition(r.id, a, commentaire);
       _charger();
     } catch (e) {
       if (mounted) afficherErreur(context, e);
@@ -273,7 +275,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     if (x == null) return;
     try {
       // Une photo ajoutée après déclaration de levée sert de preuve.
-      await Api.instance.ajouterPhoto(
+      await depot.ajouterPhoto(
         r.id,
         await x.readAsBytes(),
         x.name,
@@ -287,7 +289,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
 
   void _agrandir(Photo p) => showDialog(
     context: context,
-    builder: (ctx) => Dialog(child: InteractiveViewer(child: Image.network(Api.instance.url(p.url)))),
+    builder: (ctx) => Dialog(child: InteractiveViewer(child: PhotoImage(p))),
   );
 
   Future<void> _modifier(Reserve r) async {
@@ -314,7 +316,7 @@ class _ReserveDetailScreenState extends State<ReserveDetailScreen> {
     );
     if (ok != true) return;
     try {
-      await Api.instance.supprimerReserve(widget.reserveId);
+      await depot.supprimerReserve(widget.reserveId);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) afficherErreur(context, e);

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../donnees/depot.dart';
 import '../models.dart';
 import '../widgets.dart';
 
@@ -22,7 +22,7 @@ class _TableauDeBordTabState extends State<TableauDeBordTab> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.tableauDeBord(widget.operationId);
+    _future = depot.tableauDeBord(widget.operationId);
   });
 
   @override

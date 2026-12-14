@@ -48,6 +48,26 @@ flutter run --dart-define=API_URL=http://<IP-du-poste>:8080    # téléphone sur
 
 Les manifestes Android et iOS autorisent déjà l'HTTP en clair et l'accès à l'appareil photo, pour les essais uniquement.
 
+## Mode hors ligne (mobile)
+
+Sur Android et iOS, l'application travaille sur une base SQLite locale ; le Web et le bureau restent en ligne
+(même code, choix automatique ; `--dart-define=MODE=enligne` force le mode en ligne sur mobile).
+
+- **Avant la visite** : ouvrir une opération la télécharge (données, plans, vignettes des photos). Elle est marquée « Hors ligne ».
+- **Sur le terrain** : création, modification, changement de statut et photos fonctionnent sans réseau. Chaque saisie
+  rejoint une file d'envoi ; l'icône nuage de la barre indique « N à synchroniser ». Les nouvelles réserves sont
+  numérotées par le serveur à l'envoi (« Nouv. » en attendant).
+- **Synchronisation** : automatique après chaque saisie, au retour du réseau, toutes les 2 minutes et au retour dans
+  l'application ; ou bouton « Synchroniser maintenant ». Les envois sont idempotents (identifiants UUID générés sur
+  l'appareil) : un renvoi après coupure ne crée pas de doublon.
+- **Photos** : enregistrées dans le dossier de l'application, envoyées après la réserve, puis l'original est supprimé de
+  l'appareil (la vignette est conservée). Le serveur génère une vignette (320 px) et une taille moyenne (1024 px) utilisée par le PV.
+- **Conflits** : si la réserve a changé sur le serveur depuis la dernière synchronisation, l'envoi est refusé et l'écran
+  Synchronisation propose « Garder la version du serveur » ou « Garder ma version ».
+- **En ligne uniquement** : création d'opération, import de plans et PV.
+
+Test de bout en bout (API lancée sur le port 8080 avec une base de démo) : `cd app && flutter test test/synchro_test.dart`.
+
 ## Écrans
 
 1. **Mes opérations** : avancement et compteurs (non soldées, en retard, à valider).
@@ -90,8 +110,11 @@ Un **PV de réception** reprend toutes les réserves non soldées des phases OPR
 | GET/DELETE | `/api/plans/{id}/image`, `/api/plans/{id}` | Image du plan / suppression |
 | GET/POST | `/api/operations/{id}/pv` | PV de réception |
 | GET | `/api/pv/{id}/pdf` | PDF du PV |
+| GET | `/api/operations/{id}/donnees?depuis=` | Hors ligne : données complètes, ou modifiées/supprimées depuis une date |
+| POST | `/api/synchro` | Hors ligne : envoi par lot (`CREER`, `MODIFIER`, `TRANSITION`, `SUPPRIMER`), idempotent, détection des conflits par version |
+| GET | `/api/photos/{id}?taille=vignette\|moyen` | Photo réduite |
 
 ## Limites du prototype
 
-Pas d'authentification ni de rôles (l'auteur des actions est « AMO »), pas de mode hors ligne,
+Pas d'authentification ni de rôles, synchronisation en arrière-plan uniquement quand l'application est ouverte (pas de tâche système), photos stockées en base plutôt que dans un stockage objet (MinIO/S3) (l'auteur des actions est « AMO »),
 photos stockées en base, plans au format image uniquement (pas de PDF ni de DWG), pas de notifications aux entreprises.

@@ -5,6 +5,7 @@ import 'plans_tab.dart';
 import 'pv_tab.dart';
 import 'reserve_form_screen.dart';
 import 'reserves_tab.dart';
+import 'synchro_screen.dart';
 import 'tableau_de_bord_tab.dart';
 
 /// Écran d'une opération : tableau de bord, réserves et PV de réception.
@@ -50,7 +51,10 @@ class _OperationScreenState extends State<OperationScreen> {
       PvTab(key: ValueKey('pv$_version'), operationId: op.id),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(op.nom, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(op.nom, overflow: TextOverflow.ellipsis),
+        actions: const [IndicateurSynchro()],
+      ),
       body: onglets[_onglet],
       floatingActionButton: _onglet >= 2
           ? null

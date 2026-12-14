@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../donnees/depot.dart';
 import '../models.dart';
 import '../widgets.dart';
 
@@ -23,7 +24,7 @@ class _PvTabState extends State<PvTab> {
   }
 
   void _charger() => setState(() {
-    _future = Api.instance.pvs(widget.operationId);
+    _future = depot.pvs(widget.operationId);
   });
 
   @override
@@ -73,7 +74,7 @@ class _PvTabState extends State<PvTab> {
   );
 
   Future<void> _etablir() async {
-    final lots = await Api.instance.lots(widget.operationId);
+    final lots = await depot.lots(widget.operationId);
     if (!mounted) return;
     DateTime date = DateTime.now();
     int? lotId;
@@ -142,7 +143,7 @@ class _PvTabState extends State<PvTab> {
     );
     if (ok != true) return;
     try {
-      await Api.instance.creerPv(
+      await depot.creerPv(
         widget.operationId,
         date,
         lotId,
