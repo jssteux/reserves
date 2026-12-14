@@ -12,6 +12,16 @@ par les entreprises, validation par l'AMO et édition du PV de réception.
 | `api/` | API REST Java 21 / Spring Boot 3.5, base H2, PDF avec OpenPDF |
 | `app/` | Application Flutter (Android, iOS, Web) |
 
+## Lancer avec Docker
+
+```bash
+docker compose up -d --build
+```
+
+L'application est sur http://localhost:8090 et l'API sur http://localhost:8080. Les données sont
+conservées dans le volume `reserves-data` ; `docker compose down -v` repart d'une base de démo neuve.
+Le premier build télécharge les images Maven et Flutter (plusieurs Go) et prend quelques minutes.
+
 ## Lancer l'API
 
 ```bash

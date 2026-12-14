@@ -1,0 +1,6 @@
+target
+data
+data-*
+.mvn
+mvnw
+mvnw.cmd
